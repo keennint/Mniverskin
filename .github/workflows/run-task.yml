@@ -23,6 +23,7 @@ jobs:
       - name: Run task and post filtered results
         shell: bash
         run: |
+          set +e   # Actions runs bash with -e; a failing test command must not abort before we post results
           START=$(date +%s)
           mkdir -p /tmp/w && cd /tmp/w
           : > clone.log; : > test.log; : > bench.log
