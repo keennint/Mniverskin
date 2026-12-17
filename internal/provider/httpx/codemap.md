@@ -1,0 +1,28 @@
+# internal/provider/httpx/
+
+## Responsibility
+
+Shared HTTP client for providers: timeouts, capped reads, retries, status→error mapping, User-Agent, connection pooling, and a small per-client circuit breaker (`package httpx`, `httpx.go`).
+
+## Design
+
+- `Client{name, http, ua, fails, openTil}`; `New(name, timeout, userAgent)` uses a package-level shared `http.Transport` tuned for bursts (512 max idle conns, 64 per host, 90s idle timeout, HTTP/2). `NewWithHTTP` wraps a custom client (tests, TLauncher safe client). Default UA `SkinAPI/1.0`.
+- Local circuit breaker: 5 failed-ish outcomes (`record(false)`) open the client for 30s; successful/known-not-found responses reset `fails`. While open, requests fail immediately with `ErrUnavailable`.
+- `Get(ctx, url)`: up to 2 attempts on network error or 5xx, with a 200ms context-aware pause. Status mapping:
+  - 429, 5xx → retry (5xx) then `ErrUnavailable`; 401/403/407/408/425/3xx → `ErrUnavailable` (record false).
+  - 404/410/204 and other 4xx → `skin.ErrNotFound` (record true).
+  - 2xx → returns response body (caller closes).
+- `GetBytes(ctx, url, limit)`: capped body via `readCapped` (`io.LimitReader(limit+1)` → `skin.ErrTooLarge`).
+- `Texture(ctx, url, slim)`: downloads with `skin.MaxTextureBytes`, decodes via `skin.Decode`; size errors propagate `ErrTooLarge` (logged), bad downloads/textures become `ErrNotFound`.
+- `Cape(ctx, url)`: downloads with `skin.MaxBytes`, validates `skin.ValidCape`; bad textures → `ErrNotFound`.
+- `Do(req, limit)`: one-shot request path (POST) with same breaker/status mapping/cap, used by Yggdrasil name lookup and skin library calls.
+
+## Flow
+
+Every provider call goes through `httpx.Client` → on failure returns typed `skin.ErrNotFound`/`skin.ErrUnavailable`, which `service.race` uses for breaker/metrics and outcome classification.
+
+## Integration
+
+- Consumers: `mojang`, `elyby`, `skmedix`, `tlauncher`, `blessing` (via `Site`), `yggdrasil`.
+- Depends on `internal/skin` errors/decoders and `skin.ValidCape`.
+- Tests in `httpx_test.go` cover error mapping/retry/breaker behavior.

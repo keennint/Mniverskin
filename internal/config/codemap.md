@@ -1,0 +1,30 @@
+# internal/config/
+
+## Responsibility
+
+Environment-variable configuration loader (`package config`, `config.go`). No files or flags.
+
+## Design
+
+Single `Config` struct populated by `Load()` using helpers `env`, `envInt`, `split`, `isTrue`. Defaults are applied inline.
+
+## Flow
+
+`Load()` reads:
+
+- `PORT` (default `8080`) → `Addr = ":" + PORT`
+- `PROVIDERS` (default `mojang,elyby,skmedix,tlauncher,drasl,blessingskin,littleskin`) → `Providers []string` (comma-split, trimmed)
+- `RATE_LIMIT_PER_MINUTE` (120; 0 disables) → `RateLimitPerMinute`
+- `RENDER_MAX_CONCURRENCY` (CPU count, min 1) / `RENDER_MAX_QUEUE` (16× concurrency, min 1)
+- `TRUST_PROXY` (true unless `"false"`) → `TrustProxy`
+- `CACHE_DIR` (default `cache`), `CACHE_MAX_MB` (512)
+- `PROVIDER_STAGGER_MS` (300), `MISS_TTL_SECONDS` (120)
+- `LOG_FORMAT=json` → `LogJSON`, `DISABLE_SITE` truthy → `DisableSite`
+- `EXTRA_BLESSING_SITES`: counts non-empty comma-separated entries, appends `extra1`/`extra2` (max 2) to `Providers` if not already present.
+
+`isTrue` accepts `1`, `true`, `yes`, `on` (case-insensitive).
+
+## Integration
+
+- Consumed by `cmd/skinapi/main.go` (wiring) and `internal/api/api.go` (`New`, `limit`, `clientIP`, middleware, `providersStatus` uses `cfg.Providers` order).
+- `EXTRA_BLESSING_SITES` is also read directly by `internal/provider/extrasites` at `init()`; the names `extra1`/`extra2` must match.
