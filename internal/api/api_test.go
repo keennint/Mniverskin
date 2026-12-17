@@ -1,0 +1,153 @@
+package api
+
+import (
+	"context"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	"skinapi/internal/assets"
+	"skinapi/internal/config"
+	"skinapi/internal/metrics"
+	"skinapi/internal/provider"
+	_ "skinapi/internal/provider/all"
+	"skinapi/internal/service"
+	"skinapi/internal/skin"
+	_ "skinapi/internal/skintype/all"
+)
+
+func handler(t *testing.T, perMinute int) http.Handler {
+	t.Helper()
+	cfg := config.Config{Providers: []string{"mojang"}, RateLimitPerMinute: perMinute, RenderConcurrency: 1, RenderMaxQueue: 4}
+	svc, err := service.New(cfg.Providers)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return New(cfg, svc)
+}
+
+func get(h http.Handler, path string) *httptest.ResponseRecorder {
+	rec := httptest.NewRecorder()
+	h.ServeHTTP(rec, httptest.NewRequest("GET", path, nil))
+	return rec
+}
+
+func TestValidation(t *testing.T) {
+	h := handler(t, 0)
+	for path, want := range map[string]int{
+		"/avatar/bad%20name":        400,
+		"/avatar/Notch?size=4":      400,
+		"/avatar/Notch?priority=11": 400,
+		"/avatar/Notch?scale=9":     400,
+		"/body/Notch?view=side":     400,
+		"/isohead/Notch?yaw=999":    400,
+		"/nope/Notch":               400,
+		"/nope/a/b":                 404,
+		"/health":                   200,
+	} {
+		if got := get(h, path).Code; got != want {
+			t.Errorf("%s: got %d want %d", path, got, want)
+		}
+	}
+}
+
+func TestRateLimit(t *testing.T) {
+	h := handler(t, 3)
+	for i := 0; i < 3; i++ {
+		get(h, "/nope/x")
+	}
+	if got := get(h, "/nope/x").Code; got != 429 {
+		t.Fatalf("got %d want 429", got)
+	}
+	if got := get(h, "/health").Code; got != 200 {
+		t.Fatalf("health limited: %d", got)
+	}
+}
+
+func TestTraceValidation(t *testing.T) {
+	h := handler(t, 0)
+	for path, want := range map[string]int{
+		"/trace/bad%20name":        400,
+		"/trace/Notch?priority=11": 400,
+	} {
+		if got := get(h, path).Code; got != want {
+			t.Errorf("%s: got %d want %d", path, got, want)
+		}
+	}
+}
+
+// steveProv answers every name with the bundled skin, so timing tests never touch the network.
+type steveProv struct{}
+
+func (steveProv) Name() string { return "apitest-steve" }
+func (steveProv) ID() int      { return 82 }
+func (steveProv) Fetch(context.Context, string) (*skin.Skin, error) {
+	return skin.Decode(assets.Steve, false)
+}
+
+func TestTimingsAndServerTiming(t *testing.T) {
+	metrics.Reset()
+	provider.Register(steveProv{})
+	cfg := config.Config{Providers: []string{"apitest-steve"}, RenderConcurrency: 1, RenderMaxQueue: 4}
+	svc, err := service.New(cfg.Providers)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := New(cfg, svc)
+	rec := get(h, "/avatar/Notch")
+	if rec.Code != 200 || !strings.Contains(rec.Header().Get("Server-Timing"), "total;dur=") {
+		t.Fatalf("want a Server-Timing header with a total, got %d %q", rec.Code, rec.Header().Get("Server-Timing"))
+	}
+	if !strings.Contains(get(h, "/avatar/Notch").Header().Get("Server-Timing"), "cache;dur=") {
+		t.Error("the second request should be a cache hit")
+	}
+	body := get(h, "/timings").Body.String()
+	for _, want := range []string{"image:total", "image:lookup", "image:render:avatar", "image:cache_hit"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("/timings is missing %s: %s", want, body)
+		}
+	}
+}
+
+func TestDisableSiteServesOnlyTheAPI(t *testing.T) {
+	provider.Register(steveProv{})
+	build := func(disable bool) http.Handler {
+		cfg := config.Config{Providers: []string{"apitest-steve"}, RenderConcurrency: 1, RenderMaxQueue: 4, DisableSite: disable}
+		svc, err := service.New(cfg.Providers)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return New(cfg, svc)
+	}
+	html := func(h http.Handler, path string) *httptest.ResponseRecorder {
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest("GET", path, nil)
+		req.Header.Set("Accept", "text/html")
+		h.ServeHTTP(rec, req)
+		return rec
+	}
+	on, off := build(false), build(true)
+	if rec := html(on, "/"); !strings.Contains(rec.Header().Get("Content-Type"), "text/html") {
+		t.Fatalf("site enabled: want the HTML page, got %q", rec.Header().Get("Content-Type"))
+	}
+	if rec := html(off, "/"); !strings.Contains(rec.Header().Get("Content-Type"), "json") {
+		t.Fatalf("site disabled: want the JSON index, got %q", rec.Header().Get("Content-Type"))
+	}
+	for _, path := range []string{"/styles.css", "/script.js", "/favicon.svg"} {
+		if get(on, path).Code != 200 {
+			t.Errorf("site enabled: %s should be served", path)
+		}
+		if get(off, path).Code == 200 {
+			t.Errorf("site disabled: %s must not be served", path)
+		}
+	}
+	if get(off, "/trace/Notch").Code == 200 || get(off, "/timings").Code == 200 {
+		t.Error("site disabled: /trace and /timings must not be served")
+	}
+	for _, path := range []string{"/health", "/providers", "/metrics", "/avatar/Notch", "/skinview3d.bundle.js"} {
+		if get(off, path).Code != 200 {
+			t.Errorf("site disabled: API route %s should still work", path)
+		}
+	}
+}

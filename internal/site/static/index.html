@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skin API · Docs &amp; Playground</title>
+<meta name="description" content="Documentation and live playground for the Minecraft skin rendering API.">
+<meta name="theme-color" content="#0d6b4f">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Skin API · Docs & Playground">
+<meta property="og:description" content="Render any Minecraft skin with a URL. Live previews and an interactive playground.">
+<meta property="og:image" content="{{ORIGIN}}/bust/MegalodonUwU?size=512">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<script src="script.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="top-inner">
+    <a class="brand" href="#docs" aria-label="Skin API home">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span>Skin API<small>API reference</small></span>
+    </a>
+    <label class="base">
+      <span>API base URL</span>
+      <input id="base" type="url" inputmode="url" spellcheck="false" autocomplete="off" placeholder="same origin">
+    </label>
+  </div>
+
+  <div class="tabs-wrap">
+    <div class="tabs" role="tablist" aria-label="Sections">
+      <button role="tab" id="tab-docs" aria-controls="panel-docs" aria-selected="true" tabindex="0">Documentation</button>
+      <button role="tab" id="tab-live" aria-controls="panel-live" aria-selected="false" tabindex="-1">How it works (live)</button>
+      <button role="tab" id="tab-play" aria-controls="panel-play" aria-selected="false" tabindex="-1">Playground</button>
+    </div>
+  </div>
+</header>
+
+<noscript><p class="noscript">This page needs JavaScript. The API itself works without it: try <a href="/bust/MegalodonUwU">/bust/MegalodonUwU</a>.</p></noscript>
+<main id="main">
+  <!-- ============ DOCUMENTATION ============ -->
+  <section id="panel-docs" role="tabpanel" aria-labelledby="tab-docs" tabindex="0">
+    <div class="docs">
+      <nav class="toc" aria-label="On this page">
+        <a href="#d-overview">Overview</a>
+        <a href="#d-types">Skin types</a>
+        <a href="#d-routes">Routes</a>
+        <a href="#d-params">Parameters</a>
+        <a href="#d-exceptions">Exceptions</a>
+        <a href="#d-examples">Examples</a>
+        <a href="#d-lookup">Player lookup</a>
+        <a href="#d-3d">3D viewer &amp; capes</a>
+        <a href="#d-sources">Sources</a>
+        <a href="#d-limits">Caching &amp; limits</a>
+      </nav>
+
+      <article class="prose">
+        <section id="d-overview">
+          <h1>Render any Minecraft skin with a URL</h1>
+          <p class="lead">Skin API turns a player name into an image. Put the URL in an <code>&lt;img&gt;</code> tag; no keys, no SDK. Previews load live from the API as you scroll and show <b>MegalodonUwU</b> by default; type any player below.</p>
+          <div class="player-row">
+            <label for="doc-user">Preview player</label>
+            <input id="doc-user" value="MegalodonUwU" maxlength="36" spellcheck="false" autocomplete="off">
+          </div>
+          <pre class="code" data-copy><code>&lt;img src="<span data-base></span>/bust/<span data-player></span>?size=128" alt="<span data-player></span>"&gt;</code></pre>
+          <p>Skins are looked up across several sources (Mojang, Ely.by, TLauncher, SKMedix, Drasl, Blessing Skin, LittleSkin). Unknown players return the bundled Steve skin unless you pass <code>default=404</code>. Skins from 128 to 512 pixels render in full detail, and capes are served at <code>/cape</code>.</p>
+        </section>
+
+        <section id="d-types">
+          <h2>Skin types</h2>
+          <p>Ten image types. Each card loads its preview when it scrolls into view.</p>
+          <div class="grid" id="type-grid"></div>
+        </section>
+
+        <section id="d-routes">
+          <h2>Routes</h2>
+          <div class="routes" id="route-list"></div>
+        </section>
+
+        <section id="d-params">
+          <h2>Query parameters</h2>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Parameter</th><th>Values</th><th>Applies to</th><th>What it does</th></tr></thead>
+              <tbody id="param-rows"></tbody>
+            </table>
+          </div>
+          <p>Default sizes: avatar 64, bust and body 100, pfp, mini and drops 128, 3dpfp and iso types 256.</p>
+        </section>
+
+        <section id="d-exceptions">
+          <h2>Per-player exceptions</h2>
+          <p>Give some players different settings than everyone else, in the URL itself. Write <code>@name.param=value</code> after the <code>?</code>. For the player called <code>name</code> (any case) it replaces the plain <code>param</code>; for every other player it is ignored, so one URL template serves everyone:</p>
+          <pre class="code" data-copy><code><span data-base></span>/bust/{player}?scale=1&amp;@Notch.scale=2&amp;@jeb_.priority=32</code></pre>
+          <p>It works with any parameter, including <code>priority</code>, and on images, the 3D viewer, capes and <code>/trace</code>. It must come after the <code>?</code>: an <code>@</code> in the path is part of the name and gives "Invalid username". To give one player a different image type, use <code>@name.type</code>: <code>/bust/{player}?@Notch.type=body</code> returns a full body for Notch and a bust for everyone else. Try it in the playground with <b>Exception for player</b>.</p>
+        </section>
+
+        <section id="d-examples">
+          <h2>Parameter examples</h2>
+          <p>Each example is a real request. Open one in the playground to tweak it.</p>
+          <div class="grid" id="example-grid"></div>
+        </section>
+
+        <section id="d-lookup">
+          <h2>Player lookup</h2>
+          <p>Anywhere a player name goes, you can also use:</p>
+          <ul class="plain">
+            <li>a <b>UUID</b>, with or without dashes: <code>/bust/069a79f4-44e9-4726-a5be-fca90e38aaf5</code></li>
+            <li>a <b>name in any language</b>, as Blessing Skin and LittleSkin allow: <code>/bust/玩家</code></li>
+            <li>a <b>skin library id</b> from Blessing Skin or LittleSkin: <code>/bust/tid:785515</code></li>
+          </ul>
+          <p>Sources are asked in priority order, but the next one starts after a short head start, or at once when the previous says not found. The first source in order that has the player wins, so results match asking one by one, only faster.</p>
+        </section>
+
+        <section id="d-3d">
+          <h2>3D viewer and capes</h2>
+          <p>An interactive, draggable viewer you embed with an iframe. It loads only when you ask.</p>
+          <pre class="code" data-copy><code>&lt;iframe src="<span data-base></span>/3d/<span data-player></span>?animation=walk" width="320" height="420" loading="lazy"&gt;&lt;/iframe&gt;</code></pre>
+          <ul class="plain">
+            <li><code>animation</code>: <code>walk</code>, <code>run</code>, <code>idle</code>, <code>wave</code>, <code>fly</code>, <code>crouch</code>, <code>none</code></li>
+            <li><code>rotate=false</code> stops the auto-rotation</li>
+            <li><code>bg=transparent</code> or <code>bg=RRGGBB</code> sets the background</li>
+            <li>Hide second layers with <code>hat</code>, <code>jacket</code>, <code>sleeves</code>, <code>pants</code>, <code>lsleeve</code>, <code>rsleeve</code>, <code>lpants</code>, <code>rpants</code> set to <code>0</code>, or <code>layers=0</code> for all of them</li>
+            <li>The player's cape is shown when they have one; <code>cape=false</code> hides it</li>
+            <li><code>/cape/{player}</code> returns the raw cape texture (404 without one); <code>/capefront/{player}/{size}</code> returns its outside as an image</li>
+          </ul>
+          <div class="viewer-card" id="doc-viewer">
+            <button type="button" class="btn" id="load-3d">Load 3D preview</button>
+          </div>
+        </section>
+
+        <section id="d-sources">
+          <h2>Sources</h2>
+          <p>Live status from <code>GET /providers</code>. The digit is what you use in <code>priority</code>.</p>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Digit</th><th>Source</th><th>Cape</th><th>UUID</th><th>Answered</th><th>Avg</th></tr></thead>
+              <tbody id="src-rows"><tr><td colspan="6">Loading…</td></tr></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="d-limits">
+          <h2>Caching and limits</h2>
+          <ul class="plain">
+            <li>Responses carry <code>Cache-Control</code> and an <code>ETag</code>; a matching <code>If-None-Match</code> gets <code>304</code>.</li>
+            <li>120 requests per minute per IP, then <code>429</code> with <code>Retry-After</code>.</li>
+            <li>Size must be 8 to 512, else <code>400</code>. When the render queue is full the API returns <code>503</code>.</li>
+            <li>Results are cached in memory and on disk. If every source is down, an older saved copy is served instead of an error.</li>
+            <li><code>GET /health</code>, <code>/providers</code> and <code>/metrics</code> (Prometheus) are never rate limited.</li>
+          </ul>
+        </section>
+      </article>
+    </div>
+  </section>
+
+  <!-- ============ HOW IT WORKS (LIVE) ============ -->
+  <section id="panel-live" role="tabpanel" aria-labelledby="tab-live" tabindex="0" hidden>
+    <div class="live">
+      <div class="live-intro">
+        <h1>Watch a lookup happen</h1>
+        <p>Type a player and press Trace. The server runs one real lookup that skips its cache and shows what every source did and when. Nothing from a trace is stored.</p>
+        <form class="trace-form" id="trace-form" autocomplete="off">
+          <label for="t-user">Player</label>
+          <input id="t-user" value="MegalodonUwU" maxlength="36" spellcheck="false">
+          <label for="t-priority">Priority</label>
+          <input id="t-priority" placeholder="default" inputmode="numeric" pattern="[1-9]*" maxlength="9">
+          <button class="btn" id="t-go" type="submit">Trace lookup</button>
+        </form>
+      </div>
+
+      <div class="live-grid">
+        <div class="card">
+          <h2>Timeline</h2>
+          <p class="status" id="t-status" role="status">Press Trace to run a lookup.</p>
+          <div id="t-summary" class="summary" hidden></div>
+          <div id="t-chart" class="chart" aria-label="Provider timeline"></div>
+          <ul class="legend">
+            <li><i class="k found"></i>found, used</li>
+            <li><i class="k not_found"></i>not found</li>
+            <li><i class="k error"></i>error</li>
+            <li><i class="k cancelled"></i>cancelled, an earlier source answered</li>
+            <li><i class="k skipped"></i>skipped, cannot answer this request</li>
+            <li><i class="k breaker_open"></i>paused, failing recently</li>
+          </ul>
+        </div>
+        <div class="card">
+          <h2>Result</h2>
+          <div class="checker small"><img id="t-img" alt="Skin found by the trace" hidden></div>
+          <p class="mute" id="t-img-note"></p>
+        </div>
+      </div>
+
+      <div class="card" id="r-card" hidden>
+        <h2>Render time per type</h2>
+        <p class="mute">Each image type is drawn once from the skin above at its default size, one after another, including PNG encoding. A cached image skips all of this. This does not include the render queue.</p>
+        <p id="r-total" class="summary"></p>
+        <div id="r-chart" class="chart" aria-label="Render time per type"></div>
+      </div>
+
+      <div class="card">
+        <h2>Where request time goes (live)</h2>
+        <p class="mute">Measured on every image this server has made since it started, refreshed every 5 seconds. Bars show the average, the note shows the 95th percentile (the slow 1 in 20) and how many requests. Open the playground or use the API and the numbers fill in. The same numbers are sent in each image's <code>Server-Timing</code> header.</p>
+        <p id="p-verdict" class="summary"></p>
+        <div id="p-chart" class="chart" aria-label="Time spent per phase"></div>
+      </div>
+
+      <div class="card">
+        <h2>Sources right now</h2>
+        <p class="mute">Refreshes every 5 seconds from <code>/providers</code>. Average time and success counts cover calls since the server started.</p>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>#</th><th>Source</th><th>Found</th><th>Not found</th><th>Failed</th><th>Avg</th><th>Last error</th></tr></thead>
+            <tbody id="health-rows"><tr><td colspan="7">Loading</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card prose">
+        <h2>What happens on a request</h2>
+        <ol class="steps">
+          <li><b>Cache.</b> The server checks memory, then disk. A fresh hit is answered at once. A stale hit is answered at once too, and refreshed in the background.</li>
+          <li><b>Ask sources in order.</b> The first source is asked. The next one starts after a short head start (the stagger), or immediately if the previous says the player does not exist.</li>
+          <li><b>First in order wins.</b> A faster source further down never beats an earlier source that has the player, so the answer is the same as asking one by one.</li>
+          <li><b>Protect sources.</b> A source that keeps failing is paused for a while and skipped. Sources that cannot answer a request (a UUID, or a non-Latin name) are skipped.</li>
+          <li><b>Render.</b> The skin is drawn at the requested type and size, cached, and sent with an ETag.</li>
+          <li><b>If everything is down.</b> An older saved copy is served instead of an error.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PLAYGROUND ============ -->
+  <section id="panel-play" role="tabpanel" aria-labelledby="tab-play" tabindex="0" hidden>
+    <div class="play">
+      <form class="controls" id="form" autocomplete="off" novalidate>
+        <h2>Request</h2>
+        <div class="field">
+          <label for="f-type">Type</label>
+          <select id="f-type" name="type"></select>
+        </div>
+        <div class="field">
+          <label for="f-user">Player</label>
+          <input id="f-user" name="user" value="MegalodonUwU" maxlength="36" spellcheck="false">
+        </div>
+        <div id="dyn"></div>
+        <div class="field">
+          <label for="f-priority">Source priority</label>
+          <input id="f-priority" name="priority" placeholder="e.g. 213" inputmode="numeric" pattern="[1-9]*" maxlength="9">
+          <small>1 Mojang · 2 Ely.by · 3 TLauncher · 4 SKMedix · 5 Drasl · 6 Blessing Skin · 7 LittleSkin · 8 and 9 extra servers</small>
+        </div>
+        <div class="field">
+          <label for="f-ex-name">Exception for player</label>
+          <input id="f-ex-name" name="exName" placeholder="player name, e.g. Notch" maxlength="36" spellcheck="false">
+          <input id="f-ex-query" name="exQuery" placeholder="settings, e.g. scale=2&amp;view=back" spellcheck="false" aria-label="Exception settings">
+          <small>Adds <code>@name.param=value</code> to the URL. It replaces the settings above only when the Player field matches that name; set both to the same name to see it apply.</small>
+        </div>
+        <label class="check"><input type="checkbox" name="default404"> Return 404 for unknown players</label>
+        <button type="button" class="btn ghost" id="reset">Reset</button>
+      </form>
+
+      <div class="stage">
+        <div class="preview" id="preview" aria-live="polite">
+          <div class="checker">
+            <img id="out" alt="Rendered skin preview" hidden>
+            <iframe id="out3d" title="3D skin viewer" hidden></iframe>
+          </div>
+          <p class="status" id="status" role="status">Ready</p>
+        </div>
+
+        <div class="outputs">
+          <div class="out-row">
+            <h3>Share this setup</h3>
+            <pre class="code" id="o-share"><code></code></pre>
+            <button type="button" class="btn small" data-copy-target="o-share">Copy</button>
+          </div>
+          <div class="out-row">
+            <h3>URL</h3>
+            <pre class="code" id="o-url"><code></code></pre>
+            <button type="button" class="btn small" data-copy-target="o-url">Copy</button>
+          </div>
+          <div class="out-row">
+            <h3>HTML</h3>
+            <pre class="code" id="o-html"><code></code></pre>
+            <button type="button" class="btn small" data-copy-target="o-html">Copy</button>
+          </div>
+          <div class="out-row">
+            <h3>curl</h3>
+            <pre class="code" id="o-curl"><code></code></pre>
+            <button type="button" class="btn small" data-copy-target="o-curl">Copy</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">Not affiliated with Mojang, Microsoft or the skin providers.</footer>
+</body>
+</html>

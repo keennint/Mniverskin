@@ -1,0 +1,49 @@
+package service
+
+import (
+	"context"
+	"time"
+
+	"skinapi/internal/metrics"
+)
+
+// StartPrewarm refreshes popular lookups shortly before they expire, so the next request
+// after expiry is still a cache hit. It stops when ctx ends.
+func (s *Service) StartPrewarm(ctx context.Context, every time.Duration) {
+	go func() {
+		t := time.NewTicker(every)
+		defer t.Stop()
+		for {
+			select {
+			case <-t.C:
+				s.prewarm(time.Now())
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+}
+
+func (s *Service) prewarm(now time.Time) {
+	s.hot.Range(func(k, v any) bool {
+		key, h := k.(string), v.(*hotKey)
+		n := h.hits.Swap(0)
+		h.score = h.score/2 + n
+		if n == 0 {
+			h.idle++
+		} else {
+			h.idle = 0
+		}
+		if h.idle >= hotIdlePasses {
+			s.hot.Delete(key)
+			s.hotN.Add(-1)
+			return true
+		}
+		exp, ok := s.cache.Expiry(key)
+		if ok && h.score >= prewarmScore && exp.Sub(now) < prewarmWindow {
+			metrics.Inc("prewarm_refreshes_total")
+			s.start(key, h.q, nil)
+		}
+		return true
+	})
+}
