@@ -52,13 +52,6 @@ func newTexture(s *skin.Skin) *texture {
 	return t
 }
 
-func (t *texture) sample(u, v float64) (r, g, b, a byte) {
-	x := clampInt(int(math.Floor(u*float64(t.n))), 0, t.n-1)
-	y := clampInt(int(math.Floor(v*float64(t.n))), 0, t.n-1)
-	i := (y*t.n + x) * 4
-	return t.pix[i], t.pix[i+1], t.pix[i+2], t.pix[i+3]
-}
-
 func clampInt(v, lo, hi int) int { return max(lo, min(hi, v)) }
 
 type boxKey struct {
