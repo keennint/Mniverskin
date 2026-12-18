@@ -117,6 +117,41 @@ func TestTimingsAndServerTiming(t *testing.T) {
 	}
 }
 
+func TestPlayerTypeExceptionUsesCanonicalRenderCacheKey(t *testing.T) {
+	const providerName = "apitest-type-exception"
+	provider.Register(steveProv{name: providerName})
+	cfg := config.Config{Providers: []string{providerName}, RenderConcurrency: 1, RenderMaxQueue: 4}
+	svc, err := service.New(cfg.Providers)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := New(cfg, svc)
+
+	exception := get(h, "/avatar/Notch?@notch.type=body")
+	if exception.Code != http.StatusOK {
+		t.Fatalf("type exception: got %d, want 200", exception.Code)
+	}
+	plain := get(h, "/body/Notch")
+	if plain.Code != http.StatusOK {
+		t.Fatalf("plain body: got %d, want 200", plain.Code)
+	}
+	if exception.Header().Get("ETag") != plain.Header().Get("ETag") {
+		t.Fatalf("type exception ETag %q, plain body ETag %q", exception.Header().Get("ETag"), plain.Header().Get("ETag"))
+	}
+	if !strings.Contains(plain.Header().Get("Server-Timing"), "cache;dur=") {
+		t.Fatalf("plain body should reuse the exception's canonical cache entry, got Server-Timing %q", plain.Header().Get("Server-Timing"))
+	}
+
+	unmatched := get(h, "/avatar/Steve?@notch.type=body")
+	avatar := get(h, "/avatar/Steve")
+	if unmatched.Code != http.StatusOK || avatar.Code != http.StatusOK {
+		t.Fatalf("unmatched exception/avatar status: got %d/%d, want 200/200", unmatched.Code, avatar.Code)
+	}
+	if unmatched.Header().Get("ETag") != avatar.Header().Get("ETag") {
+		t.Fatalf("unmatched exception ETag %q, avatar ETag %q", unmatched.Header().Get("ETag"), avatar.Header().Get("ETag"))
+	}
+}
+
 func TestDisableSiteServesOnlyTheAPI(t *testing.T) {
 	provider.Register(&steveProv{name: "apitest-steve-disable"})
 	build := func(disable bool) http.Handler {
