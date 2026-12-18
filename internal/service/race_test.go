@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -71,23 +72,28 @@ func newSvc(t *testing.T, stagger time.Duration, ps ...*fakeProv) *Service {
 	return s
 }
 
+// uniqueName generates a unique provider name for test isolation.
+func uniqueName(t *testing.T, base string) string {
+	return fmt.Sprintf("%s-%s", base, t.Name())
+}
+
 func TestPriorityWinsOverSpeed(t *testing.T) {
-	slowFirst := &fakeProv{name: "t1-slow", id: 11, delay: 150 * time.Millisecond}
-	fastSecond := &fakeProv{name: "t1-fast", id: 12}
+	slowFirst := &fakeProv{name: uniqueName(t, "t1-slow"), id: 11, delay: 150 * time.Millisecond}
+	fastSecond := &fakeProv{name: uniqueName(t, "t1-fast"), id: 12}
 	s := newSvc(t, 20*time.Millisecond, slowFirst, fastSecond)
 	r := s.Lookup(context.Background(), "alice", "")
-	if r.Status != Found || r.Skin.Source != "t1-slow" {
+	if r.Status != Found || r.Skin.Source != slowFirst.name {
 		t.Fatalf("the first provider in order must win even when slower, got %v %+v", r.Status, r.Skin)
 	}
 }
 
 func TestMissStartsNextProviderAtOnce(t *testing.T) {
-	miss := &fakeProv{name: "t2-miss", id: 21, err: skin.ErrNotFound}
-	hit := &fakeProv{name: "t2-hit", id: 22}
+	miss := &fakeProv{name: uniqueName(t, "t2-miss"), id: 21, err: skin.ErrNotFound}
+	hit := &fakeProv{name: uniqueName(t, "t2-hit"), id: 22}
 	s := newSvc(t, 5*time.Second, miss, hit) // the stagger must not be waited out
 	start := time.Now()
 	r := s.Lookup(context.Background(), "bob", "")
-	if r.Status != Found || r.Skin.Source != "t2-hit" {
+	if r.Status != Found || r.Skin.Source != hit.name {
 		t.Fatalf("got %v", r.Status)
 	}
 	if time.Since(start) > time.Second {
@@ -96,8 +102,8 @@ func TestMissStartsNextProviderAtOnce(t *testing.T) {
 }
 
 func TestStaggerAsksSlowProviderAndNextTogether(t *testing.T) {
-	slow := &fakeProv{name: "t3-slow", id: 31, delay: 600 * time.Millisecond, err: skin.ErrNotFound}
-	hit := &fakeProv{name: "t3-hit", id: 32}
+	slow := &fakeProv{name: uniqueName(t, "t3-slow"), id: 31, delay: 600 * time.Millisecond, err: skin.ErrNotFound}
+	hit := &fakeProv{name: uniqueName(t, "t3-hit"), id: 32}
 	s := newSvc(t, 30*time.Millisecond, slow, hit)
 	s.Lookup(context.Background(), "carol", "")
 	if hit.calls.Load() != 1 {
@@ -106,8 +112,8 @@ func TestStaggerAsksSlowProviderAndNextTogether(t *testing.T) {
 }
 
 func TestAllMissIsNotFound_OutageIsUnavailable(t *testing.T) {
-	a := &fakeProv{name: "t4-a", id: 41, err: skin.ErrNotFound}
-	b := &fakeProv{name: "t4-b", id: 42, err: skin.ErrNotFound}
+	a := &fakeProv{name: uniqueName(t, "t4-a"), id: 41, err: skin.ErrNotFound}
+	b := &fakeProv{name: uniqueName(t, "t4-b"), id: 42, err: skin.ErrNotFound}
 	s := newSvc(t, 0, a, b)
 	if r := s.Lookup(context.Background(), "dave", ""); r.Status != NotFound {
 		t.Fatalf("want NotFound, got %v", r.Status)
@@ -119,8 +125,8 @@ func TestAllMissIsNotFound_OutageIsUnavailable(t *testing.T) {
 }
 
 func TestCapeLookup(t *testing.T) {
-	with := &fakeProv{name: "t5-cape", id: 51, cape: []byte("PNG")}
-	without := &fakeProv{name: "t5-none", id: 52}
+	with := &fakeProv{name: uniqueName(t, "t5-cape"), id: 51, cape: []byte("PNG")}
+	without := &fakeProv{name: uniqueName(t, "t5-none"), id: 52}
 	s := newSvc(t, 0, without, with)
 	r := s.LookupCape(context.Background(), "frank", "")
 	if r.Status != Found || string(r.Cape) != "PNG" {
@@ -137,7 +143,7 @@ func TestDiskCacheSurvivesRestartAndServesStale(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	p := &fakeProv{name: "t6", id: 61}
+	p := &fakeProv{name: uniqueName(t, "t6"), id: 61}
 	s := newSvc(t, 0, p)
 	s.SetDisk(disk)
 	if r := s.Lookup(context.Background(), "gina", ""); r.Status != Found {
@@ -148,11 +154,13 @@ func TestDiskCacheSurvivesRestartAndServesStale(t *testing.T) {
 	}
 
 	// A new service (a restart) answers from disk without asking the provider.
-	s2 := newSvc(t, 0, p)
+	// Use a fresh provider with the same ID so the disk cache key matches.
+	p2 := &fakeProv{name: uniqueName(t, "t6-2"), id: 61}
+	s2 := newSvc(t, 0, p2)
 	s2.SetDisk(disk)
 	r := s2.Lookup(context.Background(), "gina", "")
-	if r.Status != Found || r.Skin.Source != "t6" || p.calls.Load() != 1 {
-		t.Fatalf("restart: status=%v calls=%d", r.Status, p.calls.Load())
+	if r.Status != Found || r.Skin.Source != p.name || p2.calls.Load() != 0 {
+		t.Fatalf("restart: status=%v calls=%d", r.Status, p2.calls.Load())
 	}
 
 	// An old entry plus a source outage still answers with the old skin.
@@ -162,8 +170,9 @@ func TestDiskCacheSurvivesRestartAndServesStale(t *testing.T) {
 		disk.Set(key, data)
 		touch(t, dir, old)
 	}
-	p.fail.Store(true)
-	s3 := newSvc(t, 0, p)
+	p3 := &fakeProv{name: uniqueName(t, "t6-3"), id: 61}
+	p3.fail.Store(true)
+	s3 := newSvc(t, 0, p3)
 	s3.SetDisk(disk)
 	if r := s3.Lookup(context.Background(), "gina", ""); r.Status != Found {
 		t.Fatalf("stale copy should answer during an outage, got %v", r.Status)

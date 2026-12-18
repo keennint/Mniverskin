@@ -28,13 +28,14 @@ type Client struct {
 	mu      sync.Mutex
 	fails   int
 	openTil time.Time
+	probing bool // a probe request is in flight after the cooldown
 }
 
 func New(name string, timeout time.Duration, userAgent string) *Client {
 	if userAgent == "" {
 		userAgent = UserAgent
 	}
-	return &Client{name: name, http: &http.Client{Timeout: timeout, Transport: transport}, ua: userAgent}
+	return &Client{name: name, http: &http.Client{Timeout: timeout, Transport: transport.Clone()}, ua: userAgent}
 }
 
 // NewWithHTTP wraps an existing http.Client (used in tests).
@@ -42,8 +43,10 @@ func NewWithHTTP(name string, c *http.Client) *Client {
 	return &Client{name: name, http: c, ua: UserAgent}
 }
 
-// transport is shared by all providers. The default keeps only 2 idle connections per host,
-// so bursts of lookups to one source re-dial and redo TLS handshakes over and over.
+// transport is the template every provider clones: each client then owns its own
+// connection pool, so one provider's churn cannot evict another's idle connections.
+// The default keeps only 2 idle connections per host, so bursts of lookups to one
+// source re-dial and redo TLS handshakes over and over.
 var transport = func() *http.Transport {
 	t := http.DefaultTransport.(*http.Transport).Clone()
 	t.MaxIdleConns = 512
@@ -68,7 +71,16 @@ func pause(ctx context.Context, d time.Duration) bool {
 func (c *Client) allowed() bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	return time.Now().After(c.openTil)
+	now := time.Now()
+	if now.Before(c.openTil) {
+		return false // circuit open
+	}
+	// cooldown expired: allow a single probe
+	if c.probing {
+		return false // another probe already in flight
+	}
+	c.probing = true
+	return true
 }
 
 func (c *Client) record(ok bool) {
@@ -76,8 +88,11 @@ func (c *Client) record(ok bool) {
 	defer c.mu.Unlock()
 	if ok {
 		c.fails = 0
+		c.probing = false
+		c.openTil = time.Time{} // ensure circuit closed
 		return
 	}
+	c.probing = false
 	if c.fails++; c.fails >= 5 {
 		c.openTil = time.Now().Add(30 * time.Second)
 		c.fails = 0
@@ -94,6 +109,10 @@ func (c *Client) Get(ctx context.Context, url string) (*http.Response, error) {
 	if !c.allowed() {
 		return nil, unavailable(c.name, "circuit open")
 	}
+	// Every admitted request records exactly once — even on ctx cancel — so a
+	// cancelled probe can never leave the breaker stuck rejecting the provider.
+	ok := false
+	defer func() { c.record(ok) }()
 	var lastErr error
 	for attempt := 0; attempt < 2; attempt++ {
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
@@ -115,7 +134,6 @@ func (c *Client) Get(ctx context.Context, url string) (*http.Response, error) {
 		switch {
 		case resp.StatusCode == http.StatusTooManyRequests:
 			resp.Body.Close()
-			c.record(false)
 			return nil, unavailable(c.name, "answered 429")
 		case resp.StatusCode >= 500:
 			resp.Body.Close()
@@ -126,27 +144,24 @@ func (c *Client) Get(ctx context.Context, url string) (*http.Response, error) {
 			continue
 		case resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusGone || resp.StatusCode == http.StatusNoContent:
 			resp.Body.Close()
-			c.record(true)
+			ok = true
 			return nil, skin.ErrNotFound
 		case resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden ||
 			resp.StatusCode == http.StatusProxyAuthRequired || resp.StatusCode == http.StatusRequestTimeout ||
 			resp.StatusCode == http.StatusTooEarly:
 			resp.Body.Close()
-			c.record(false)
 			return nil, unavailable(c.name, fmt.Sprintf("answered %d", resp.StatusCode))
 		case resp.StatusCode >= 400 && resp.StatusCode < 500:
 			resp.Body.Close()
-			c.record(true)
+			ok = true
 			return nil, skin.ErrNotFound
 		case resp.StatusCode >= 300:
 			resp.Body.Close()
-			c.record(false)
 			return nil, unavailable(c.name, fmt.Sprintf("answered %d", resp.StatusCode))
 		}
-		c.record(true)
+		ok = true
 		return resp, nil
 	}
-	c.record(false)
 	return nil, lastErr
 }
 

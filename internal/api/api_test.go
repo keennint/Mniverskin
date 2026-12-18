@@ -78,9 +78,16 @@ func TestTraceValidation(t *testing.T) {
 }
 
 // steveProv answers every name with the bundled skin, so timing tests never touch the network.
-type steveProv struct{}
+type steveProv struct {
+	name string
+}
 
-func (steveProv) Name() string { return "apitest-steve" }
+func (s steveProv) Name() string {
+	if s.name == "" {
+		return "apitest-steve"
+	}
+	return s.name
+}
 func (steveProv) ID() int      { return 82 }
 func (steveProv) Fetch(context.Context, string) (*skin.Skin, error) {
 	return skin.Decode(assets.Steve, false)
@@ -111,7 +118,7 @@ func TestTimingsAndServerTiming(t *testing.T) {
 }
 
 func TestDisableSiteServesOnlyTheAPI(t *testing.T) {
-	provider.Register(steveProv{})
+	provider.Register(&steveProv{name: "apitest-steve-disable"})
 	build := func(disable bool) http.Handler {
 		cfg := config.Config{Providers: []string{"apitest-steve"}, RenderConcurrency: 1, RenderMaxQueue: 4, DisableSite: disable}
 		svc, err := service.New(cfg.Providers)

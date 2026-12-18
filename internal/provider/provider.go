@@ -94,9 +94,13 @@ var (
 )
 
 // Register adds a provider. Call it from the provider package's init().
+// Panics if a provider with the same name is already registered.
 func Register(p Provider) {
 	mu.Lock()
 	defer mu.Unlock()
+	if _, exists := registry[p.Name()]; exists {
+		panic("provider: duplicate registration for " + p.Name())
+	}
 	registry[p.Name()] = p
 }
 

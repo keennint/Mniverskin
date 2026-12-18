@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"image"
 	"image/png"
 	"net/http"
@@ -18,9 +19,16 @@ import (
 )
 
 // capeProv has a cape (a 64x64 PNG is a valid cape size) for "caped" and none for anyone else.
-type capeProv struct{}
+type capeProv struct {
+	name string
+}
 
-func (capeProv) Name() string { return "apitest-cape" }
+func (c capeProv) Name() string {
+	if c.name == "" {
+		return "apitest-cape"
+	}
+	return c.name
+}
 func (capeProv) ID() int      { return 81 }
 func (capeProv) Fetch(context.Context, string) (*skin.Skin, error) {
 	return nil, skin.ErrNotFound
@@ -41,8 +49,10 @@ func (capeProv) FetchCape(_ context.Context, p string) ([]byte, error) {
 
 func capeHandler(t *testing.T) http.Handler {
 	t.Helper()
-	provider.Register(capeProv{})
-	cfg := config.Config{Providers: []string{"apitest-cape"}, RateLimitPerMinute: 0, RenderConcurrency: 1, RenderMaxQueue: 4}
+	name := fmt.Sprintf("apitest-cape-%s", t.Name())
+	p := capeProv{name: name}
+	provider.Register(p)
+	cfg := config.Config{Providers: []string{p.Name()}, RateLimitPerMinute: 0, RenderConcurrency: 1, RenderMaxQueue: 4}
 	svc, err := service.New(cfg.Providers)
 	if err != nil {
 		t.Fatal(err)
@@ -98,18 +108,19 @@ func TestProvidersAndMetrics(t *testing.T) {
 	if err := json.Unmarshal(rec.Body.Bytes(), &out); err != nil || len(out.Providers) < 7 {
 		t.Fatalf("/providers: %v %s", err, rec.Body.String())
 	}
+	name := fmt.Sprintf("apitest-cape-%s", t.Name())
 	found := false
 	for _, p := range out.Providers {
-		if p.Name == "apitest-cape" && p.Priority == 81 && p.Cape {
+		if p.Name == name && p.Priority == 81 && p.Cape {
 			found = true
 		}
 	}
 	if !found {
-		t.Error("apitest-cape missing or without cape flag")
+		t.Errorf("%s missing or without cape flag", name)
 	}
 
 	m := get(h, "/metrics")
-	if m.Code != 200 || !strings.Contains(m.Body.String(), `skinapi_provider_requests_total{provider="apitest-cape",result="found"}`) {
+	if m.Code != 200 || !strings.Contains(m.Body.String(), fmt.Sprintf(`skinapi_provider_requests_total{provider="%s",result="found"}`, name)) {
 		t.Fatalf("/metrics: %d %s", m.Code, m.Body.String())
 	}
 }

@@ -23,7 +23,7 @@ func TestDiskCodecRoundTrip(t *testing.T) {
 }
 
 func TestStaleServedWhileRefreshing(t *testing.T) {
-	p := &fakeProv{name: "swr-a", id: 31}
+	p := &fakeProv{name: uniqueName(t, "swr-a"), id: 31}
 	s := newSvc(t, 0, p)
 	ctx := context.Background()
 	if r := s.Lookup(ctx, "bob", ""); r.Status != Found {
@@ -49,7 +49,7 @@ func TestStaleServedWhileRefreshing(t *testing.T) {
 }
 
 func TestStaleKeptWhenRefreshFails(t *testing.T) {
-	p := &fakeProv{name: "swr-b", id: 32}
+	p := &fakeProv{name: uniqueName(t, "swr-b"), id: 32}
 	s := newSvc(t, 0, p)
 	ctx := context.Background()
 	s.Lookup(ctx, "eve", "")
@@ -68,7 +68,7 @@ func TestStaleKeptWhenRefreshFails(t *testing.T) {
 
 func TestAdaptiveWait(t *testing.T) {
 	metrics.Reset()
-	p := &fakeProv{name: "ad-a", id: 33}
+	p := &fakeProv{name: uniqueName(t, "ad-a"), id: 33}
 	s := newSvc(t, 300*time.Millisecond, p)
 	if s.wait(p) != 300*time.Millisecond {
 		t.Fatal("fixed stagger when adaptive is off")
@@ -77,12 +77,12 @@ func TestAdaptiveWait(t *testing.T) {
 	if s.wait(p) != 300*time.Millisecond {
 		t.Fatal("no data yet: fall back to the fixed stagger")
 	}
-	metrics.Observe("ad-a", metrics.Found, 80*time.Millisecond, nil)
+	metrics.Observe(p.name, metrics.Found, 80*time.Millisecond, nil)
 	if w := s.wait(p); w != 100*time.Millisecond {
 		t.Fatalf("want 1.25x latency = 100ms, got %v", w)
 	}
-	metrics.Observe("ad-b", metrics.Found, 10*time.Second, nil)
-	q := &fakeProv{name: "ad-b", id: 34}
+	q := &fakeProv{name: uniqueName(t, "ad-b"), id: 34}
+	metrics.Observe(q.name, metrics.Found, 10*time.Second, nil)
 	if w := s.wait(q); w != 600*time.Millisecond {
 		t.Fatalf("want cap of 2x stagger, got %v", w)
 	}

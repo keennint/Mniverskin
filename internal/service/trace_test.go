@@ -9,22 +9,22 @@ import (
 )
 
 func TestTraceReportsEachProvider(t *testing.T) {
-	miss := &fakeProv{name: "tr-miss", id: 41, err: skin.ErrNotFound}
-	hit := &fakeProv{name: "tr-hit", id: 42}
-	late := &fakeProv{name: "tr-late", id: 43}
+	miss := &fakeProv{name: uniqueName(t, "tr-miss"), id: 41, err: skin.ErrNotFound}
+	hit := &fakeProv{name: uniqueName(t, "tr-hit"), id: 42}
+	late := &fakeProv{name: uniqueName(t, "tr-late"), id: 43}
 	s := newSvc(t, 0, miss, hit, late)
 	r, sk := s.Trace(context.Background(), "carol", "")
-	if sk == nil || r.Status != "found" || r.Source != "tr-hit" || r.CacheState != "miss" {
+	if sk == nil || r.Status != "found" || r.Source != hit.name || r.CacheState != "miss" {
 		t.Fatalf("unexpected trace: %+v", r)
 	}
 	got := map[string]TraceEvent{}
 	for _, e := range r.Events {
 		got[e.Provider] = e
 	}
-	if got["tr-miss"].Outcome != "not_found" {
-		t.Errorf("miss outcome = %q", got["tr-miss"].Outcome)
+	if got[miss.name].Outcome != "not_found" {
+		t.Errorf("miss outcome = %q", got[miss.name].Outcome)
 	}
-	if e := got["tr-hit"]; e.Outcome != "found" || !e.Winner {
+	if e := got[hit.name]; e.Outcome != "found" || !e.Winner {
 		t.Errorf("hit event = %+v", e)
 	}
 	if len(r.Order) != 3 || len(r.Events) != 3 {
@@ -33,7 +33,7 @@ func TestTraceReportsEachProvider(t *testing.T) {
 }
 
 func TestTraceBypassesAndDoesNotFillCache(t *testing.T) {
-	p := &fakeProv{name: "tr-nocache", id: 44}
+	p := &fakeProv{name: uniqueName(t, "tr-nocache"), id: 44}
 	s := newSvc(t, 0, p)
 	_, _ = s.Trace(context.Background(), "dave", "")
 	if _, _, ok := s.cache.GetStale("dave:" + orderKey(s.order)); ok {
