@@ -115,12 +115,7 @@ func TestTimingsAndServerTiming(t *testing.T) {
 func TestPlayerTypeExceptionUsesCanonicalRenderCacheKey(t *testing.T) {
 	const providerName = "apitest-type-exception"
 	provider.Register(steveProv{name: providerName})
-	cfg := config.Config{Providers: []string{providerName}, RenderConcurrency: 1, RenderMaxQueue: 4}
-	svc, err := service.New(cfg.Providers)
-	if err != nil {
-		t.Fatal(err)
-	}
-	h := New(cfg, svc)
+	h := handlerCfg(t, config.Config{Providers: []string{providerName}, RenderConcurrency: 1, RenderMaxQueue: 4})
 
 	exception := get(h, "/avatar/Notch?@notch.type=body")
 	if exception.Code != http.StatusOK {
