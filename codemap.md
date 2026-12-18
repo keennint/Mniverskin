@@ -38,7 +38,7 @@ Request lifecycle for an image type:
 6. Back in API: `scheduler.run` coalesces/bounds renders (`RENDER_MAX_CONCURRENCY`/`RENDER_MAX_QUEUE`), `renderPNG` resolves slim/classic model, calls the `skintype.RenderFunc`, reframes (`imgutil.Reframe`), encodes PNG (`imgutil.EncodePNG`), computes ETag, caches 5min (unless degraded), responds with `Cache-Control`/`Server-Timing`.
 7. Unknown players get bundled Steve (`assets.Steve`) or 404/503 with `?default=404`; consumers display found `Source` metadata (`X-Skin-Model` on `/skin`).
 
-Cape path: `/cape/{player}` and `/capefront/{player}` use `service.LookupCape` → `CapeProvider.FetchCape` → raw PNG or cropped front face. Trace path: `/trace/{player}` → `service.Trace` (cache bypass, 4 concurrent slots, 15s timeout) + per-type render timings.
+Cape path: `/cape/{player}` and `/capefront/{player}` use `service.LookupCape` → `CapeProvider.FetchCape` → raw PNG or cropped front face. Trace path: `/trace/{player}` → `service.Trace` (cache bypass, up to `TRACE_CONCURRENCY` concurrent slots (default 4), 15s timeout) + per-type render timings.
 
 ## Repository Directory Map
 
@@ -79,6 +79,7 @@ Cape path: `/cape/{player}` and `/capefront/{player}` use `service.LookupCape` �
 | `internal/skintype/iso/` | Software 3D renderers: 3dpfp, isohead, isobust, isobody. | [View Map](internal/skintype/iso/codemap.md) |
 | `internal/skintype/raw/` | Raw texture pages: skin, download. | [View Map](internal/skintype/raw/codemap.md) |
 | `internal/skintype/styled/` | Styled pixel renderers: mini, drops. | [View Map](internal/skintype/styled/codemap.md) |
+| `internal/skintype/testutil/` | Shared HD-skin test helper for the skintype golden tests. | [View Map](internal/skintype/testutil/codemap.md) |
 | `internal/skintype/viewer/` | Interactive 3D viewer page `/3d/{player}`. | [View Map](internal/skintype/viewer/codemap.md) |
 
 ## Integration (Cross-Package Connections)
