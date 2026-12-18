@@ -500,9 +500,9 @@ func (s *Server) applyPlayerParams(r *http.Request, player string) {
 }
 
 // blockRe matches one brace block "@Name{body}" (no nested braces). Bodies are comma-separated k=v pairs.
-// The name mirrors the dot syntax: any text except braces, capped at 36 runes like the API's name limit —
-// it can never equal-fold a real player, so a widened match still only ever expands for that player.
-var blockRe = regexp.MustCompile(`@([^{}]{1,36})\{([^{}]*)\}`)
+// The name mirrors the dot syntax: any text except braces, capped at 36 runes like the API's name limit.
+// The regex allows more bytes (to accommodate multi-byte runes); rune count is enforced in applyBraceBlocks.
+var blockRe = regexp.MustCompile(`@([^{}]{1,64})\{([^{}]*)\}`)
 
 // applyBraceBlocks expands brace blocks written as bare query keys: pairs land on the query only for
 // the matching player (case-insensitive), and every block key is removed either way. It reports
@@ -523,6 +523,9 @@ func applyBraceBlocks(q url.Values, player string) bool {
 			full = k + "=" + vs[0]
 		}
 		for _, m := range blockRe.FindAllStringSubmatch(full, -1) {
+			if utf8.RuneCountInString(m[1]) > 36 {
+				continue
+			}
 			if !strings.EqualFold(m[1], player) {
 				continue
 			}

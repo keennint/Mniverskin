@@ -51,6 +51,24 @@ func TestApplyBraceBlocks(t *testing.T) {
 			player: "notch",
 			want:   map[string]string{"scale": "2", "view": "front"},
 		},
+		{
+			name:   "36-rune name matches",
+			query:  "@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa{size=64}", // 36 'a' runes
+			player: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+			want:   map[string]string{"size": "64"},
+		},
+		{
+			name:   "37-rune name ignored (limit is 36 runes)",
+			query:  "@aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa{size=64}", // 37 'a' runes
+			player: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+			want:   map[string]string{},
+		},
+		{
+			name:   "multi-byte runes within 36-run limit (24 accented chars = 72 bytes, < 36 runes)",
+			query:  "@Jöörg{size=64}", // 5 runes, 7 bytes
+			player: "jöörg",
+			want:   map[string]string{"size": "64"},
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s := &Server{}
