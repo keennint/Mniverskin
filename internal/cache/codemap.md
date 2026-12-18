@@ -21,4 +21,4 @@ Callers: `service` result cache (`256MB`, cost includes PNG + decoded pixels, gr
 ## Integration
 
 - Consumers: `internal/service`, `internal/api`, `internal/provider/mojang`.
-- No package-local tests; exercised through `internal/service` and `internal/api` tests. Concurrency safety via per-shard locks.
+- Package-local tests (`cache_test.go`): `Get`/`GetStale` across the fresh / expired-within-grace / past-grace boundaries. Also exercised through `internal/service` and `internal/api` tests. Concurrency safety via per-shard locks.
