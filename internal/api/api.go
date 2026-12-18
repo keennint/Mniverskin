@@ -462,7 +462,9 @@ func renderPNG(rd skintype.Renderer, render skintype.RenderFunc, sk *skin.Skin, 
 	return buf.Bytes(), nil
 }
 
-// applyPlayerParams handles per-player exceptions written in the URL itself: "@name.param=value".
+// applyPlayerParams handles per-player exceptions written in the URL itself: "@name.param=value"
+// and brace blocks "@Name{k=v,k=v}" (comma-separated; blocks may be concatenated, e.g.
+// "@Notch{type=bust,view=front,size=120}@jeb_{type=drops,size=82}" as bare query keys).
 // One URL template can carry the default settings plus exceptions, e.g.
 //
 //	/bust/{player}?scale=1&@Notch.scale=2&@jeb_.priority=32
@@ -471,7 +473,7 @@ func renderPNG(rd skintype.Renderer, render skintype.RenderFunc, sk *skin.Skin, 
 // else it is dropped. It runs before the cache key is built, so the key holds the effective settings.
 func (s *Server) applyPlayerParams(r *http.Request, player string) {
 	q := r.URL.Query()
-	changed := false
+	changed := applyBraceBlocks(q, player)
 	for k, v := range q {
 		if !strings.HasPrefix(k, "@") {
 			continue
@@ -486,4 +488,40 @@ func (s *Server) applyPlayerParams(r *http.Request, player string) {
 	if changed {
 		r.URL.RawQuery = q.Encode()
 	}
+}
+
+// blockRe matches one brace block "@Name{body}" (no nested braces). Bodies are comma-separated k=v pairs.
+var blockRe = regexp.MustCompile(`@([A-Za-z0-9_]{1,36})\{([^{}]*)\}`)
+
+// applyBraceBlocks expands brace blocks written as bare query keys: pairs land on the query only for
+// the matching player (case-insensitive), and every block key is removed either way. It reports
+// whether the query changed.
+func applyBraceBlocks(q url.Values, player string) bool {
+	changed := false
+	for k, vs := range q {
+		if !strings.Contains(k, "{") {
+			continue
+		}
+		changed = true
+		delete(q, k)
+		// url.ParseQuery cut the block at its first "=", e.g. key "@Notch{type" value "bust,...";
+		// rejoining restores the full decoded block (and multiple "&"-separated blocks arrive as
+		// separate carriers).
+		full := k
+		if len(vs) > 0 {
+			full = k + "=" + vs[0]
+		}
+		for _, m := range blockRe.FindAllStringSubmatch(full, -1) {
+			if !strings.EqualFold(m[1], player) {
+				continue
+			}
+			for _, pair := range strings.Split(m[2], ",") {
+				name, val, ok := strings.Cut(pair, "=")
+				if ok && name != "" {
+					q[name] = []string{val}
+				}
+			}
+		}
+	}
+	return changed
 }

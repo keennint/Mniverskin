@@ -40,7 +40,7 @@
     { name: "outline", kind: "sel", opts: ["on", "off"], def: "on", types: ["drops"], vals: "on, off", doc: "Darkened outline around the head, arms and legs." },
     { name: "aa", kind: "sel", opts: ["off", "1", "2", "3", "4"], types: AAABLE, vals: "off, 1 to 4", doc: "Anti-aliasing level." },
     { name: "priority", kind: "global", types: ["all"], vals: "digits, e.g. 213", doc: "Source order: 1 Mojang, 2 Ely.by, 3 TLauncher, 4 SKMedix, 5 Drasl, 6 Blessing Skin, 7 LittleSkin, 8 and 9 extra Blessing Skin servers when configured. Unlisted sources follow as fallbacks." },
-    { name: "@name.param", kind: "global", types: ["all"], vals: "e.g. @Notch.scale=2", doc: "Per-player exception inside the URL. For the player called name (any case) it replaces the plain param; for everyone else it is ignored. One URL template can then serve all players: /bust/{player}?scale=1&@Notch.scale=2&@jeb_.priority=32. The special exception @name.type=body also swaps the image type for that player." },
+    { name: "@name.param", kind: "global", types: ["all"], vals: "e.g. @Notch.scale=2", doc: "Per-player exception inside the URL. For the player called name (any case) it replaces the plain param; for everyone else it is ignored. One URL template can then serve all players: /bust/{player}?scale=1&@Notch.scale=2&@jeb_.priority=32. The special exception @name.type=body also swaps the image type for that player. Brace shorthand: @Notch{type=bust,view=front,size=120} packs several params for one player (comma-separated; blocks concatenate: @Notch{type=bust}@jeb_{type=drops})." },
     { name: "default", kind: "global", types: ["all"], vals: "404", doc: "Return 404 for unknown players instead of the Steve skin." },
   ];
   const V3D = [
