@@ -26,13 +26,15 @@ func capeImage() *image.NRGBA {
 func bodyKind() kind { return kind{"isobody", 256, isoBody, isoAzim, isoElev} }
 func bustKind() kind { return kind{"isobust", 256, isoBust, isoAzim, isoElev} }
 func headKind() kind { return kind{"isohead", 256, head, isoAzim, isoElev} }
+func pfpKind() kind  { return kind{"3dpfp", 256, bigHead, camAzim, camElev} }
 func backView() skintype.Params {
 	return skintype.Params{Q: url.Values{"yaw": {"180"}}} // camera behind: the cape fills the view
 }
 
 func TestCapeRendersAndRemoves(t *testing.T) {
 	cape := capeImage()
-	for _, k := range []kind{bodyKind(), bustKind()} {
+	// 3dpfp (bigHead) has a torso, so it gets a cape too.
+	for _, k := range []kind{bodyKind(), bustKind(), pfpKind()} {
 		p := backView()
 		with, err := k.PrepareCape(p, cape)
 		if err != nil {
@@ -64,7 +66,7 @@ func TestCapeRendersAndRemoves(t *testing.T) {
 // cape=0 must remove the cape at the renderer level, even when a cape image is handed over.
 func TestCapeFlagZeroDelegates(t *testing.T) {
 	cape := capeImage()
-	for _, k := range []kind{bodyKind(), bustKind()} {
+	for _, k := range []kind{bodyKind(), bustKind(), pfpKind()} {
 		off := skintype.Params{Q: url.Values{"yaw": {"180"}, "cape": {"0"}}}
 		with, _ := k.PrepareCape(off, cape)
 		plain, _ := k.Prepare(backView())
@@ -74,7 +76,8 @@ func TestCapeFlagZeroDelegates(t *testing.T) {
 	}
 }
 
-// Head modes have no torso to hang a cape on: same output with or without one.
+// isohead (head mode) has no torso to hang a cape on: same output with or without one.
+// 3dpfp (bigHead) DOES have a torso and is tested in TestCapeRendersAndRemoves.
 func TestCapeIgnoredOnHeadModes(t *testing.T) {
 	k := headKind()
 	with, _ := k.PrepareCape(backView(), capeImage())

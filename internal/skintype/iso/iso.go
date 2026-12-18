@@ -99,10 +99,10 @@ func render(s *skin.Skin, size int, slim bool, azimDeg, elevDeg float64, m mode,
 	default:
 		parts = bigHeadParts(slim, legacy, opaqueHat, o)
 	}
-	// Only the torso modes carry a cape; a floating head has nothing to hang it on.
+	// Torso modes carry a cape: bigHead (3dpfp), isoBust, isoBody.
 	var capeParts []part
-	if cape != nil && (m == isoBust || m == isoBody) {
-		capeParts = []part{capePart(m == isoBust)}
+	if cape != nil && (m == bigHead || m == isoBust || m == isoBody) {
+		capeParts = []part{capePart(m == isoBust || m == bigHead, m)}
 	}
 	isoTargetY, isoHalf := 0.0, 8.4
 	switch m {
