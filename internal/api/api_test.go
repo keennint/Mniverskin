@@ -19,12 +19,7 @@ import (
 
 func handler(t *testing.T, perMinute int) http.Handler {
 	t.Helper()
-	cfg := config.Config{Providers: []string{"mojang"}, RateLimitPerMinute: perMinute, RenderConcurrency: 1, RenderMaxQueue: 4}
-	svc, err := service.New(cfg.Providers)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return New(cfg, svc)
+	return handlerCfg(t, config.Config{Providers: []string{"mojang"}, RateLimitPerMinute: perMinute, RenderConcurrency: 1, RenderMaxQueue: 4})
 }
 
 func get(h http.Handler, path string) *httptest.ResponseRecorder {
@@ -114,6 +109,42 @@ func TestTimingsAndServerTiming(t *testing.T) {
 		if !strings.Contains(body, want) {
 			t.Errorf("/timings is missing %s: %s", want, body)
 		}
+	}
+}
+
+func TestPlayerTypeExceptionUsesCanonicalRenderCacheKey(t *testing.T) {
+	const providerName = "apitest-type-exception"
+	provider.Register(steveProv{name: providerName})
+	h := handlerCfg(t, config.Config{Providers: []string{providerName}, RenderConcurrency: 1, RenderMaxQueue: 4})
+
+	exception := get(h, "/avatar/Notch?@notch.type=body")
+	if exception.Code != http.StatusOK {
+		t.Fatalf("type exception: got %d, want 200", exception.Code)
+	}
+	plain := get(h, "/body/Notch")
+	if plain.Code != http.StatusOK {
+		t.Fatalf("plain body: got %d, want 200", plain.Code)
+	}
+	if exception.Header().Get("ETag") != plain.Header().Get("ETag") {
+		t.Fatalf("type exception ETag %q, plain body ETag %q", exception.Header().Get("ETag"), plain.Header().Get("ETag"))
+	}
+
+	// A plain ?type= must not change the type: only an @name.type exception may (dispatch guard).
+	notchAvatar := get(h, "/avatar/Notch")
+	if typed := get(h, "/avatar/Notch?type=body"); typed.Code != http.StatusOK || typed.Header().Get("ETag") != notchAvatar.Header().Get("ETag") {
+		t.Fatalf("plain ?type= must not change the type: got %d ETag %q, want avatar ETag %q", typed.Code, typed.Header().Get("ETag"), notchAvatar.Header().Get("ETag"))
+	}
+	if !strings.Contains(plain.Header().Get("Server-Timing"), "cache;dur=") {
+		t.Fatalf("plain body should reuse the exception's canonical cache entry, got Server-Timing %q", plain.Header().Get("Server-Timing"))
+	}
+
+	unmatched := get(h, "/avatar/Steve?@notch.type=body")
+	avatar := get(h, "/avatar/Steve")
+	if unmatched.Code != http.StatusOK || avatar.Code != http.StatusOK {
+		t.Fatalf("unmatched exception/avatar status: got %d/%d, want 200/200", unmatched.Code, avatar.Code)
+	}
+	if unmatched.Header().Get("ETag") != avatar.Header().Get("ETag") {
+		t.Fatalf("unmatched exception ETag %q, avatar ETag %q", unmatched.Header().Get("ETag"), avatar.Header().Get("ETag"))
 	}
 }
 
