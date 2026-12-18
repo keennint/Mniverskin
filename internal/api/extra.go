@@ -170,7 +170,13 @@ func accessLog(cfgTrust bool, next http.Handler) http.Handler {
 		start := time.Now()
 		sw := &statusWriter{ResponseWriter: w, status: http.StatusOK}
 		next.ServeHTTP(sw, r)
-		slog.Info("request", "method", r.Method, "path", r.URL.Path, "query", r.URL.RawQuery,
+		query := r.URL.RawQuery
+		if strings.Contains(query, "token=") { // METRICS_TOKEN: log the scrubbed query, never the raw one
+			q := r.URL.Query()
+			q.Del("token")
+			query = q.Encode()
+		}
+		slog.Info("request", "method", r.Method, "path", r.URL.Path, "query", query,
 			"status", sw.status, "ms", time.Since(start).Milliseconds())
 	})
 }
