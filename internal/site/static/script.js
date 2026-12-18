@@ -58,8 +58,10 @@
     ["/skin/{username}", "Raw texture. Header X-Skin-Model: slim or classic."],
     ["/download/{username}", "Raw texture as a file download."],
     ["/cape/{username}", "Raw cape texture, 404 when the player has none."],
-    ["/capefront/{username}", "The outside of the cape as an image (size 8-512)."],
+    ["/capefront/{username}[/{size}]", "The outside of the cape as an image (size 8-512)."],
     ["/providers", "Sources with priority digit, capabilities and recent health (JSON)."],
+    ["/trace/{player}", "Cache-bypass lookup trace showing what every source did and when."],
+    ["/timings", "Average render-phase timings (Prometheus-style phases)."],
     ["/metrics", "Prometheus metrics."],
     ["/health", "Health check."],
   ];
@@ -630,6 +632,7 @@
     localStorage.setItem("skinapi-base", apiBase());
     $$("[data-base]").forEach(s => s.textContent = shownBase());
     resetThumbs();
+    loadSources();
     if (playReady) update();
   });
 

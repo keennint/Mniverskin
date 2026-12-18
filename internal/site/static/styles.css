@@ -1,7 +1,7 @@
 :root{
   --bg:#f4f1ea; --paper:#fffdf8; --ink:#1d2420; --mute:#5e685f; --line:#dcd6c8;
   --accent:#0d6b4f; --accent-ink:#fff; --accent-soft:#dff0e8; --code:#16201b; --code-ink:#dfeee6;
-  --danger:#b3261e; --radius:10px; --field:#fff; --c1:#ece7da; --c2:#f6f2e8; --focus:#f2a900;
+  --danger:#b3261e; --radius:10px; --field:#fff; --c1:#ece7da; --c2:#f6f2e8; --focus:#1a7a4d;
   --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
   --sans:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
 }
@@ -29,7 +29,7 @@ h3{font-size:.8rem;margin:0 0 .3rem;text-transform:uppercase;letter-spacing:.08e
 .brand{display:flex;gap:.7rem;align-items:center;text-decoration:none;color:var(--ink);font-weight:700}
 .brand small{display:block;font-weight:500;color:var(--mute);font-size:.72rem;letter-spacing:.06em;text-transform:uppercase}
 .brand-mark{width:30px;height:30px;border-radius:6px;background:
-  conic-gradient(#0d6b4f 25%,#13966f 0 50%,#0d6b4f 0 75%,#13966f 0) 0 0/15px 15px}
+  conic-gradient(var(--accent) 25%,var(--paper) 0 50%,var(--accent) 0 75%,var(--paper) 0) 0 0/15px 15px}
 .base{display:flex;align-items:center;gap:.5rem;font-size:.78rem;color:var(--mute)}
 .base input{width:min(46vw,300px);font:inherit;font-family:var(--mono);padding:.4rem .6rem;border:1px solid var(--line);border-radius:6px;background:var(--field);color:var(--ink)}
 .tabs-wrap{max-width:1180px;margin:auto;padding:0 1.25rem}
@@ -40,9 +40,8 @@ h3{font-size:.8rem;margin:0 0 .3rem;text-transform:uppercase;letter-spacing:.08e
 
 /* docs */
 main{max-width:1180px;margin:auto;padding:1.5rem 1.25rem 3rem}
-main>section:focus{outline:none}
 .docs{display:grid;grid-template-columns:180px minmax(0,1fr);gap:2.5rem}
-.toc{position:sticky;top:8rem;align-self:start;display:flex;flex-direction:column;gap:.15rem;font-size:.9rem}
+.toc{position:sticky;top:5rem;align-self:start;display:flex;flex-direction:column;gap:.15rem;font-size:.9rem}
 .toc a{padding:.3rem .7rem;border-left:2px solid var(--line);color:var(--mute);text-decoration:none}
 .toc a:hover,.toc a[aria-current]{color:var(--accent);border-left-color:var(--accent)}
 .prose section{margin-bottom:3rem}
@@ -69,7 +68,7 @@ main>section:focus{outline:none}
 .meta{padding:.7rem .85rem .85rem;display:flex;flex-direction:column;gap:.35rem;flex:1}
 .meta b{font-size:1rem}
 .meta p{margin:0;font-size:.85rem;color:var(--mute)}
-.meta code{word-break:break-all;display:block}
+.meta code{display:block}
 .meta .btn{margin-top:auto;align-self:flex-start}
 .routes{display:grid;gap:.5rem}
 .route{display:flex;gap:.7rem;align-items:baseline;flex-wrap:wrap;background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:.55rem .8rem}
@@ -126,18 +125,21 @@ legend{font-size:.8rem;font-weight:600;padding:0 .3rem}
   .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
   .out-row{grid-template-columns:1fr}.out-row .btn{justify-self:start;margin-top:.3rem}
 }
+@media (max-width:360px){
+  .grid{grid-template-columns:1fr}
+}
 @media (max-width:860px){
-  .docs{grid-template-columns:1fr}
+  .docs{grid-template-columns:minmax(0,1fr)}
   .toc{position:static;flex-direction:row;flex-wrap:wrap;gap:.3rem}
   .toc a{border:1px solid var(--line);border-radius:99px}
-  .play{grid-template-columns:1fr}
+  .play{grid-template-columns:minmax(0,1fr)}
   .controls{position:static}
   html{scroll-padding-top:9rem}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.thumb.wait::after{animation:none}*{transition:none!important}}
 
 /* live: how it works */
-.live{max-width:1180px;margin:auto;padding:1.5rem 1.25rem 3rem;display:grid;gap:1.25rem}
+.live{max-width:1180px;margin:auto;display:grid;grid-template-columns:minmax(0,1fr);gap:1.25rem}
 .live .card{padding:1rem 1.1rem;overflow:visible}
 .live .card .status{margin:0 -1.1rem;border-top:0}
 .live-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:1.25rem}
@@ -170,7 +172,7 @@ legend{font-size:.8rem;font-weight:600;padding:0 .3rem}
 .checker.small{min-height:200px;border-radius:8px}
 .steps{padding-left:1.2rem;margin:.4rem 0 0}.steps li{margin:.45rem 0}
 @media (max-width:820px){
-  .live-grid{grid-template-columns:1fr}
+  .live-grid{grid-template-columns:minmax(0,1fr)}
   .lane{grid-template-columns:5.5rem minmax(0,1fr)}
   .lane-note{grid-column:1 / -1;margin-top:-.2rem}
   .axis{margin:0}

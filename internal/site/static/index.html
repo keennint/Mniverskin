@@ -66,7 +66,7 @@
             <input id="doc-user" value="MegalodonUwU" maxlength="36" spellcheck="false" autocomplete="off">
           </div>
           <pre class="code" data-copy><code>&lt;img src="<span data-base></span>/bust/<span data-player></span>?size=128" alt="<span data-player></span>"&gt;</code></pre>
-          <p>Skins are looked up across several sources (Mojang, Ely.by, TLauncher, SKMedix, Drasl, Blessing Skin, LittleSkin). Unknown players return the bundled Steve skin unless you pass <code>default=404</code>. Skins from 128 to 512 pixels render in full detail, and capes are served at <code>/cape</code>.</p>
+          <p>Skins are looked up across several sources (Mojang, Ely.by, TLauncher, SKMedix, Drasl, Blessing Skin, LittleSkin). Unknown players return the bundled Steve skin unless you pass <code>default=404</code>. Skins from 8 to 512 pixels render in full detail, and capes are served at <code>/cape</code>.</p>
         </section>
 
         <section id="d-types">
@@ -147,7 +147,7 @@
           <h2>Caching and limits</h2>
           <ul class="plain">
             <li>Responses carry <code>Cache-Control</code> and an <code>ETag</code>; a matching <code>If-None-Match</code> gets <code>304</code>.</li>
-            <li>120 requests per minute per IP, then <code>429</code> with <code>Retry-After</code>.</li>
+            <li>Requests are rate limited per IP (default 120/min, set via <code>RATE_LIMIT_PER_MINUTE</code>), then <code>429</code> with <code>Retry-After</code>.</li>
             <li>Size must be 8 to 512, else <code>400</code>. When the render queue is full the API returns <code>503</code>.</li>
             <li>Results are cached in memory and on disk. If every source is down, an older saved copy is served instead of an error.</li>
             <li><code>GET /health</code>, <code>/providers</code> and <code>/metrics</code> (Prometheus) are never rate limited.</li>
