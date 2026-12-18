@@ -1,42 +1,21 @@
 package styled
 
 import (
-	"bytes"
-	"image"
 	"image/color"
-	"image/png"
 	"net/url"
 	"testing"
 
 	"skinapi/internal/assets"
 	"skinapi/internal/skin"
 	"skinapi/internal/skintype"
+	"skinapi/internal/skintype/testutil"
 )
-
-func upscale(t *testing.T, s *skin.Skin, k int) *skin.Skin {
-	b := s.Image.Bounds()
-	out := image.NewNRGBA(image.Rect(0, 0, b.Dx()*k, b.Dy()*k))
-	for y := 0; y < out.Rect.Dy(); y++ {
-		for x := 0; x < out.Rect.Dx(); x++ {
-			out.SetNRGBA(x, y, s.Image.NRGBAAt(x/k, y/k))
-		}
-	}
-	var buf bytes.Buffer
-	if err := png.Encode(&buf, out); err != nil {
-		t.Fatal(err)
-	}
-	h, err := skin.Decode(buf.Bytes(), false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return h
-}
 
 // A skin that is a plain upscale of a vanilla one must keep the vanilla look.
 // Pixels may differ where the style subsamples (every Nth source row), so allow a small share.
 func TestHDMatchesVanilla(t *testing.T) {
 	s, _ := skin.Decode(assets.Steve, false)
-	h := upscale(t, s, 4)
+	h := testutil.HD(t, s, 4)
 	if h.K != 4 {
 		t.Fatalf("K = %d, want 4", h.K)
 	}
@@ -74,7 +53,7 @@ func TestHDMatchesVanilla(t *testing.T) {
 // when an HD skin is reduced to the vanilla grid first.
 func TestHDDetailSurvives(t *testing.T) {
 	s, _ := skin.Decode(assets.Steve, false)
-	h := upscale(t, s, 4)
+	h := testutil.HD(t, s, 4)
 	for y := 10 * 4; y < 10*4+2; y++ {
 		for x := 10 * 4; x < 10*4+2; x++ {
 			h.Image.SetNRGBA(x, y, color.NRGBA{255, 0, 0, 255})

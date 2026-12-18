@@ -131,38 +131,46 @@ func (c *Client) Get(ctx context.Context, url string) (*http.Response, error) {
 			}
 			continue
 		}
-		switch {
-		case resp.StatusCode == http.StatusTooManyRequests:
+		err, recordOk := c.mapStatus(resp.StatusCode)
+		if err != nil {
 			resp.Body.Close()
-			return nil, unavailable(c.name, "answered 429")
-		case resp.StatusCode >= 500:
-			resp.Body.Close()
-			lastErr = unavailable(c.name, fmt.Sprintf("answered %d", resp.StatusCode))
-			if !pause(ctx, 200*time.Millisecond) {
-				return nil, ctx.Err()
+			if recordOk { // not-found style: a definitive answer
+				ok = true
+				return nil, err
 			}
-			continue
-		case resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusGone || resp.StatusCode == http.StatusNoContent:
-			resp.Body.Close()
-			ok = true
-			return nil, skin.ErrNotFound
-		case resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden ||
-			resp.StatusCode == http.StatusProxyAuthRequired || resp.StatusCode == http.StatusRequestTimeout ||
-			resp.StatusCode == http.StatusTooEarly:
-			resp.Body.Close()
-			return nil, unavailable(c.name, fmt.Sprintf("answered %d", resp.StatusCode))
-		case resp.StatusCode >= 400 && resp.StatusCode < 500:
-			resp.Body.Close()
-			ok = true
-			return nil, skin.ErrNotFound
-		case resp.StatusCode >= 300:
-			resp.Body.Close()
-			return nil, unavailable(c.name, fmt.Sprintf("answered %d", resp.StatusCode))
+			if resp.StatusCode >= 500 { // the only class Get retries
+				lastErr = err
+				if !pause(ctx, 200*time.Millisecond) {
+					return nil, ctx.Err()
+				}
+				continue
+			}
+			return nil, err
 		}
 		ok = true
 		return resp, nil
 	}
 	return nil, lastErr
+}
+
+// mapStatus maps an HTTP status code to the appropriate skin error.
+// Returns (error, recordOk) where recordOk=true means record success for breaker.
+func (c *Client) mapStatus(code int) (error, bool) {
+	switch {
+	case code == http.StatusTooManyRequests || code >= 500:
+		return unavailable(c.name, fmt.Sprintf("answered %d", code)), false
+	case code == http.StatusNotFound || code == http.StatusGone || code == http.StatusNoContent:
+		return skin.ErrNotFound, true
+	case code == http.StatusUnauthorized || code == http.StatusForbidden ||
+		code == http.StatusProxyAuthRequired || code == http.StatusRequestTimeout ||
+		code == http.StatusTooEarly:
+		return unavailable(c.name, fmt.Sprintf("answered %d", code)), false
+	case code >= 400 && code < 500:
+		return skin.ErrNotFound, true
+	case code >= 300:
+		return unavailable(c.name, fmt.Sprintf("answered %d", code)), false
+	}
+	return nil, true
 }
 
 // GetBytes fetches a body capped at limit bytes.
@@ -215,24 +223,10 @@ func (c *Client) Do(req *http.Request, limit int64) ([]byte, error) {
 		return nil, unavailable(c.name, err.Error())
 	}
 	defer resp.Body.Close()
-	switch {
-	case resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= 500:
-		c.record(false)
-		return nil, unavailable(c.name, fmt.Sprintf("answered %d", resp.StatusCode))
-	case resp.StatusCode == http.StatusNotFound || resp.StatusCode == http.StatusGone || resp.StatusCode == http.StatusNoContent:
-		c.record(true)
-		return nil, skin.ErrNotFound
-	case resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden ||
-		resp.StatusCode == http.StatusProxyAuthRequired || resp.StatusCode == http.StatusRequestTimeout ||
-		resp.StatusCode == http.StatusTooEarly:
-		c.record(false)
-		return nil, unavailable(c.name, fmt.Sprintf("answered %d", resp.StatusCode))
-	case resp.StatusCode >= 400 && resp.StatusCode < 500:
-		c.record(true)
-		return nil, skin.ErrNotFound
-	case resp.StatusCode >= 300:
-		c.record(false)
-		return nil, unavailable(c.name, fmt.Sprintf("answered %d", resp.StatusCode))
+	err, recordOk := c.mapStatus(resp.StatusCode)
+	if err != nil {
+		c.record(recordOk)
+		return nil, err
 	}
 	c.record(true)
 	return c.readCapped(resp.Body, limit)

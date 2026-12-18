@@ -100,10 +100,7 @@
   $("#base-reset").addEventListener("click", () => {
     baseInput.value = DEFAULT_BASE;
     localStorage.removeItem("skinapi-base");
-    $$("[data-base]").forEach(s => s.textContent = shownBase());
-    resetThumbs();
-    loadSources();
-    if (playReady) update();
+    applyBase();
   });
 
   function buildUrl(type, user, query, base = apiBase()) {
@@ -660,12 +657,16 @@
   }
   loadSources();
 
-  baseInput.addEventListener("change", () => {
-    localStorage.setItem("skinapi-base", apiBase());
+  const applyBase = () => {
     $$("[data-base]").forEach(s => s.textContent = shownBase());
     resetThumbs();
     loadSources();
     if (playReady) update();
+  };
+
+  baseInput.addEventListener("change", () => {
+    localStorage.setItem("skinapi-base", apiBase());
+    applyBase();
   });
 
   renderDocs();

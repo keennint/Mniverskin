@@ -16,10 +16,12 @@ Single `Config` struct populated by `Load()` using helpers `env`, `envInt`, `spl
 - `PROVIDERS` (default `mojang,elyby,skmedix,tlauncher,drasl,blessingskin,littleskin`) → `Providers []string` (comma-split, trimmed)
 - `RATE_LIMIT_PER_MINUTE` (120; 0 disables) → `RateLimitPerMinute`
 - `RENDER_MAX_CONCURRENCY` (CPU count, min 1) / `RENDER_MAX_QUEUE` (16× concurrency, min 1)
-- `TRUST_PROXY` (true unless `"false"`) → `TrustProxy`
+- `TRUST_PROXY` (opt-in: `true`/`1`/`yes`/`on` enables, anything else off) → `TrustProxy`
 - `CACHE_DIR` (default `cache`), `CACHE_MAX_MB` (512)
 - `PROVIDER_STAGGER_MS` (300), `MISS_TTL_SECONDS` (120)
 - `LOG_FORMAT=json` → `LogJSON`, `DISABLE_SITE` truthy → `DisableSite`
+- `METRICS_TOKEN`: upstream error details on `/providers` and `/trace` are visible only with this token
+- `TRACE_CONCURRENCY` (default 4, min 1) → `TraceConcurrency`
 - `EXTRA_BLESSING_SITES`: counts non-empty comma-separated entries, appends `extra1`/`extra2` (max 2) to `Providers` if not already present.
 
 `isTrue` accepts `1`, `true`, `yes`, `on` (case-insensitive).

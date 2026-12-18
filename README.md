@@ -83,6 +83,7 @@ Responses carry `Cache-Control` and `ETag` (304 on match). Limits: 120 requests/
 | `LOG_FORMAT` (`json` for structured logs) | text |
 | `TRUST_PROXY` (`true`/`1`/`yes`/`on` enables trusting X-Forwarded-For; anything else off) | `false` |
 | `METRICS_TOKEN` (hides upstream error details on `/providers` and `/trace` unless given as `Authorization: Bearer …` or `?token=`) | _(unset)_ |
+| `TRACE_CONCURRENCY` (max concurrent `/trace` lookups; each bypasses the cache) | `4` |
 
 Lookups: sources are asked in priority order, but the next one is also started after `PROVIDER_STAGGER_MS`, or at once when the previous says "not found". The first source in order that has a skin wins, so the answer is the same as asking one by one, only faster. Results are kept in memory (10 minutes for skins, 2 for misses) and on disk; when every source is down, an older copy on disk is served instead of an error.
 

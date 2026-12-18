@@ -158,11 +158,12 @@ func (w *statusWriter) WriteHeader(code int) {
 	w.ResponseWriter.WriteHeader(code)
 }
 
+var quietPaths = map[string]bool{"/styles.css": true, "/script.js": true, "/favicon.svg": true, "/favicon.ico": true, "/health": true, "/metrics": true}
+
 // accessLog writes one structured line per API request (not for the site's static files).
 func accessLog(cfgTrust bool, next http.Handler) http.Handler {
-	quiet := map[string]bool{"/styles.css": true, "/script.js": true, "/favicon.svg": true, "/favicon.ico": true, "/health": true, "/metrics": true}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if quiet[r.URL.Path] {
+		if quietPaths[r.URL.Path] {
 			next.ServeHTTP(w, r)
 			return
 		}

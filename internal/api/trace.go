@@ -12,9 +12,6 @@ import (
 	"skinapi/internal/skintype"
 )
 
-// traceSlots bounds concurrent traces: each one bypasses the cache and calls the upstream sources.
-var traceSlots = make(chan struct{}, 4)
-
 // trace runs one uncached lookup and reports what every provider did and when. It powers the
 // live view in the docs page and never stores its result.
 func (s *Server) trace(w http.ResponseWriter, r *http.Request) {
@@ -30,8 +27,8 @@ func (s *Server) trace(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	select {
-	case traceSlots <- struct{}{}:
-		defer func() { <-traceSlots }()
+	case s.traceSlots <- struct{}{}:
+		defer func() { <-s.traceSlots }()
 	default:
 		http.Error(w, "Too many traces running, try again shortly.", http.StatusServiceUnavailable)
 		return

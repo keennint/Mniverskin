@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"runtime/debug"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -134,10 +135,13 @@ func (s *Service) Order(priority string) (order []provider.Provider, ok bool) {
 	}
 	seen := map[int]bool{}
 	for _, ch := range priority {
+		if ch < '0' || ch > '9' {
+			return nil, false
+		}
 		id := int(ch - '0')
 		var p provider.Provider
 		for _, c := range s.order {
-			if ch >= '0' && ch <= '9' && c.ID() == id {
+			if c.ID() == id {
 				p = c
 			}
 		}
@@ -196,7 +200,7 @@ func (s *Service) orderOrDefault(priority string) []provider.Provider {
 func orderKey(order []provider.Provider) string {
 	var ids strings.Builder
 	for _, p := range order {
-		fmt.Fprint(&ids, p.ID())
+		ids.WriteString(strconv.Itoa(p.ID()))
 	}
 	return ids.String()
 }

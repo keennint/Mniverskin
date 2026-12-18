@@ -2,39 +2,18 @@ package flat
 
 import (
 	"bytes"
-	"image"
-	"image/png"
 	"net/url"
 	"testing"
 
 	"skinapi/internal/assets"
 	"skinapi/internal/skin"
 	"skinapi/internal/skintype"
+	"skinapi/internal/skintype/testutil"
 )
-
-// hd upscales a skin k times with nearest neighbour.
-func hd(t *testing.T, s *skin.Skin, k int) *skin.Skin {
-	b := s.Image.Bounds()
-	out := image.NewNRGBA(image.Rect(0, 0, b.Dx()*k, b.Dy()*k))
-	for y := 0; y < out.Rect.Dy(); y++ {
-		for x := 0; x < out.Rect.Dx(); x++ {
-			out.SetNRGBA(x, y, s.Image.NRGBAAt(x/k, y/k))
-		}
-	}
-	var buf bytes.Buffer
-	if err := png.Encode(&buf, out); err != nil {
-		t.Fatal(err)
-	}
-	h, err := skin.Decode(buf.Bytes(), false)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return h
-}
 
 func TestHDMatchesVanilla(t *testing.T) {
 	s, _ := skin.Decode(assets.Steve, false)
-	h := hd(t, s, 4)
+	h := testutil.HD(t, s, 4)
 	if h.K != 4 {
 		t.Fatalf("K = %d, want 4", h.K)
 	}

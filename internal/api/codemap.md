@@ -19,7 +19,7 @@ HTTP layer: routing, request validation, per-player URL exceptions, skin-type di
 - `resolve`: `svc.Lookup`; Found returns skin; missing/unavailable returns Steve default, or 404/503 with `?default=404` (503 + `Retry-After: 20` when Unavailable).
 - `extra.go`: `capeRequest`/`serveCape`/`serveCapeFront` (crops 10×16 face at (1,1) on 64-wide cape grid, Nearest-scale to size, cached 5min), `providersStatus` (`GET /providers` JSON: name, priority ID, default position, cape/uuid capability, metrics snapshot), `metricsText` (`GET /metrics` delegates `metrics.Write`).
 - `scheduler.go`: semaphore of `RenderConcurrency`, bounded queue `RenderMaxQueue` (overflow `errBusy` → 503 `Retry-After: 1`), inflight map coalesces identical render keys, panic recovery, context cancellation.
-- `trace.go`: `GET /trace/{player}` limited to 4 concurrent traces, 15s timeout, `no-store`, calls `svc.Trace` (cache bypass, no store), optionally times every Renderer via `timeRenders`.
+- `trace.go`: `GET /trace/{player}` limited to `TraceConcurrency` concurrent traces (env `TRACE_CONCURRENCY`, default 4, min 1; unset values clamped to 4 in `api.New`), 15s timeout, `no-store`, calls `svc.Trace` (cache bypass, no store), optionally times every Renderer via `timeRenders`.
 - `applyPlayerParams`: scans `@name.param=value` query keys; drops them for all players, and for a case-insensitive player match copies value onto plain `param`. Applied before cache keys are built.
 
 ## Flow

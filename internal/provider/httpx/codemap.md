@@ -25,4 +25,4 @@ Every provider call goes through `httpx.Client` → on failure returns typed `sk
 
 - Consumers: `mojang`, `elyby`, `skmedix`, `tlauncher`, `blessing` (via `Site`), `yggdrasil`.
 - Depends on `internal/skin` errors/decoders and `skin.ValidCape`.
-- Tests in `httpx_test.go` cover error mapping/retry/breaker behavior.
+- Tests in `httpx_test.go` and `retry_test.go` cover error mapping, retry attempt counts, breaker recording/fail counting, and the 429-immediate / ≥500-retry semantics.
