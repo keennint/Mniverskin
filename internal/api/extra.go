@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"image/draw"
 	"image/png"
 	"log/slog"
 	"net/http"
@@ -90,11 +91,7 @@ func (s *Server) serveCapeFront(w http.ResponseWriter, r *http.Request, player, 
 		return
 	}
 	full := imgutil.New(src.Bounds().Dx(), src.Bounds().Dy())
-	for y := 0; y < full.Rect.Dy(); y++ {
-		for x := 0; x < full.Rect.Dx(); x++ {
-			full.Set(x, y, src.At(src.Bounds().Min.X+x, src.Bounds().Min.Y+y))
-		}
-	}
+	draw.Draw(full, full.Rect, src, src.Bounds().Min, draw.Src)
 	// The outside face is 10x16 pixels at (1,1) on a 64x32 cape (and on the old 22x17 layout);
 	// HD capes scale both by width/64.
 	k := max(1, full.Rect.Dx()/64)
@@ -111,7 +108,8 @@ func (s *Server) serveCapeFront(w http.ResponseWriter, r *http.Request, player, 
 }
 
 // providersStatus lists every provider with its priority digit and recent health.
-func (s *Server) providersStatus(w http.ResponseWriter, _ *http.Request) {
+func (s *Server) providersStatus(w http.ResponseWriter, r *http.Request) {
+	full := s.metricsAuth(r)
 	stats := map[string]metrics.Provider{}
 	for _, p := range metrics.Providers() {
 		stats[p.Name] = p
@@ -134,6 +132,9 @@ func (s *Server) providersStatus(w http.ResponseWriter, _ *http.Request) {
 		_, uuid := p.(provider.UUIDProvider)
 		e := entry{Name: p.Name(), Priority: p.ID(), Default: pos[p.Name()], Cape: cape, UUID: uuid}
 		if st, ok := stats[p.Name()]; ok {
+			if !full {
+				st.LastError, st.LastErrText = "", "" // hide upstream URLs unless the operator's token is present
+			}
 			e.Stats = &st
 		}
 		out = append(out, e)

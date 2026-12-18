@@ -11,6 +11,7 @@ services:
       EXTRA_BLESSING_SITES: "${EXTRA_BLESSING_SITES:-}"
       DISABLE_SITE: "${DISABLE_SITE:-false}"
       RATE_LIMIT_PER_MINUTE: "${RATE_LIMIT_PER_MINUTE:-120}"
+      METRICS_TOKEN: "${METRICS_TOKEN:-}"
     restart: unless-stopped
     volumes:
       - skincache:/data

@@ -150,6 +150,7 @@
       selectTab($("#tab-live"), { hash: false });
     } else {
       selectTab($("#tab-docs"), { hash: false });
+      if (hash.startsWith("#3d-viewer")) history.replaceState(null, "", location.pathname + location.search); // viewer tab removed; keep old bookmarks working
       if (hash.length > 1) $(CSS.escape ? "#" + CSS.escape(hash.slice(1)) : hash)?.scrollIntoView();
     }
   }

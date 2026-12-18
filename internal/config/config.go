@@ -22,7 +22,8 @@ type Config struct {
 	ProviderStaggerMS  int // head start a provider gets before the next is asked too
 	MissTTLSeconds     int // how long an unknown player is remembered (MISS_TTL_SECONDS, default 120)
 	LogJSON            bool
-	DisableSite        bool // DISABLE_SITE=true serves only the API: no docs page, no /trace or /timings
+	DisableSite        bool   // DISABLE_SITE=true serves only the API: no docs page, no /trace or /timings
+	MetricsToken       string // METRICS_TOKEN: upstream error details on /providers and /trace are visible only with this token
 }
 
 func Load() Config {
@@ -40,6 +41,7 @@ func Load() Config {
 		MissTTLSeconds:     envInt("MISS_TTL_SECONDS", 120),
 		LogJSON:            env("LOG_FORMAT", "text") == "json",
 		DisableSite:        isTrue(env("DISABLE_SITE", "false")),
+		MetricsToken:       os.Getenv("METRICS_TOKEN"),
 	}
 	// Servers from EXTRA_BLESSING_SITES register as extra1/extra2 (provider/extrasites);
 	// count only the URLs that actually register there, numbered over the valid ones.

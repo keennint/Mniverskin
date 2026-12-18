@@ -6,6 +6,7 @@ import (
 	"time"
 )
 
+// shortcut: fixed window admits a ~2x burst across minute edges (full quota just before and just after the reset), the render scheduler caps the damage; switch to a token bucket if request floods cost more than renders.
 type window struct {
 	start time.Time
 	n     int

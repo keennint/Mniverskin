@@ -40,6 +40,11 @@ func (s *Server) trace(w http.ResponseWriter, r *http.Request) {
 	defer cancel()
 	w.Header().Set("Cache-Control", "no-store")
 	res, sk := s.svc.Trace(ctx, player, priority)
+	if !s.metricsAuth(r) {
+		for i := range res.Events {
+			res.Events[i].Error = "" // upstream error strings can contain internal URLs
+		}
+	}
 	out := traceResponse{TraceResult: res}
 	if sk != nil {
 		out.Renders = timeRenders(sk)

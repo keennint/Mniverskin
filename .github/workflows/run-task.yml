@@ -1,5 +1,6 @@
 # Copy to keennint/Mniverskin/.github/workflows/run-task.yml (default branch).
 # Secrets needed in that repo: WORKER_TOKEN (same value as the orchestrator's). Optional: TARGET_TOKEN (read-only PAT for private target repos).
+# Also set the CALLBACK_BASE repo variable to the orchestrator's callback URL prefix — results are refused unless CALLBACK is under it.
 name: run-task
 on:
   repository_dispatch:
@@ -17,6 +18,7 @@ jobs:
       TEST_COMMAND: ${{ github.event.client_payload.test_command }}
       BENCH_COMMAND: ${{ github.event.client_payload.bench_command }}
       CALLBACK: ${{ github.event.client_payload.callback }}
+      CALLBACK_BASE: ${{ vars.CALLBACK_BASE }}
       WORKER_TOKEN: ${{ secrets.WORKER_TOKEN }}
       TARGET_TOKEN: ${{ secrets.TARGET_TOKEN }}
     steps:
@@ -48,6 +50,11 @@ jobs:
           python3 - <<'PY'
           import os, re, json, urllib.request
           rd = lambda f: open(f, errors="replace").read()
+          cb = os.environ.get("CALLBACK_BASE", "").rstrip("/")
+          callback = os.environ.get("CALLBACK", "")
+          if not cb or not (callback == cb or callback.startswith(cb + "/")):
+              print("refusing to post results: CALLBACK is not under the CALLBACK_BASE repo variable")
+              raise SystemExit(0)
           clone, test, bench = rd("/tmp/w/clone.log"), rd("/tmp/w/test.log"), rd("/tmp/w/bench.log")
           rc, clone_rc = int(os.environ["TEST_RC"]), int(os.environ["CLONE_RC"])
           out = {"exit_code": rc, "tests_total": 0, "tests_failed": 0, "filtered_failures": [],

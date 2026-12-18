@@ -4,6 +4,7 @@ package api
 import (
 	"bytes"
 	"crypto/sha256"
+	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -130,6 +131,21 @@ func clientIP(cfg config.Config, r *http.Request) string {
 		return r.RemoteAddr
 	}
 	return host
+}
+
+// metricsAuth reports whether this request may see upstream error details on the
+// diagnostics endpoints (/providers, /trace): METRICS_TOKEN via Authorization
+// header or ?token=. With no token configured the details stay hidden.
+func (s *Server) metricsAuth(r *http.Request) bool {
+	tok := s.cfg.MetricsToken
+	if tok == "" {
+		return false
+	}
+	if after, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer "); ok &&
+		subtle.ConstantTimeCompare([]byte(strings.TrimSpace(after)), []byte(tok)) == 1 {
+		return true
+	}
+	return subtle.ConstantTimeCompare([]byte(r.URL.Query().Get("token")), []byte(tok)) == 1
 }
 
 func writeJSON(w http.ResponseWriter, v any) {
