@@ -115,9 +115,8 @@
 
   /* ---------- tabs ---------- */
   const tabs = $$('[role=tab]');
-  const panels = { "tab-docs": $("#panel-docs"), "tab-live": $("#panel-live"), "tab-play": $("#panel-play"), "tab-3d": $("#panel-3d") };
+  const panels = { "tab-docs": $("#panel-docs"), "tab-live": $("#panel-live"), "tab-play": $("#panel-play") };
   let playReady = false;
-  let viewer3dReady = false;
 
   function selectTab(tab, { focus = false, hash = true } = {}) {
     for (const t of tabs) {
@@ -128,11 +127,10 @@
     }
     if (focus) tab.focus({ preventScroll: true });
     if (!(tab.id === 'tab-docs' && location.hash.startsWith('#d-'))) scrollTo(0, 0);
-    if (hash && !(tab.id === "tab-play" && location.hash.startsWith("#playground")) && !(tab.id === "tab-3d" && location.hash.startsWith("#3d-viewer"))) history.replaceState(null, "", { "tab-play": "#playground", "tab-live": "#live", "tab-3d": "#3d-viewer" }[tab.id] || "#docs");
+    if (hash && !(tab.id === "tab-play" && location.hash.startsWith("#playground"))) history.replaceState(null, "", { "tab-play": "#playground", "tab-live": "#live" }[tab.id] || "#docs");
     if (tab.id === "tab-play") initPlayground();
-    if (tab.id === "tab-3d") initViewer3D();
     if (tab.id === "tab-live") startLive(); else stopLive();
-    document.title = ({ "tab-play": "Playground", "tab-live": "How it works", "tab-3d": "3D Viewer" }[tab.id] || "Documentation") + " · Skin API";
+    document.title = ({ "tab-play": "Playground", "tab-live": "How it works" }[tab.id] || "Documentation") + " · Skin API";
   }
   tabs.forEach(t => t.addEventListener("click", () => selectTab(t)));
   $(".tabs").addEventListener("keydown", e => {
@@ -150,8 +148,6 @@
       selectTab($("#tab-play"), { hash: false });
     } else if (hash.startsWith("#live")) {
       selectTab($("#tab-live"), { hash: false });
-    } else if (hash.startsWith("#3d-viewer")) {
-      selectTab($("#tab-3d"), { hash: false });
     } else {
       selectTab($("#tab-docs"), { hash: false });
       if (hash.length > 1) $(CSS.escape ? "#" + CSS.escape(hash.slice(1)) : hash)?.scrollIntoView();
@@ -639,26 +635,6 @@
     form.addEventListener("submit", e => e.preventDefault());
     $$("[data-copy-target]").forEach(b => b.addEventListener("click", () => copy($("#" + b.dataset.copyTarget).textContent, b)));
     syncAll();
-  }
-
-  function initViewer3D() {
-    if (viewer3dReady) return;
-    viewer3dReady = true;
-    const userIn = $("#v3d-user");
-    const embedCode = $("#v3d-embed-code code");
-    function updateEmbed() {
-      const u = userIn.value.trim() || player;
-      const url = `${shownBase()}/3d/${encodeURIComponent(u)}?animation=walk`;
-      embedCode.textContent = `<iframe src="${url}" width="320" height="420" loading="lazy"></iframe>`;
-    }
-    userIn.addEventListener("input", updateEmbed);
-    $("#v3d-load").addEventListener("click", () => {
-      const u = userIn.value.trim() || player;
-      const box = $("#v3d-preview");
-      box.replaceChildren(h("iframe", { title: `3D viewer for ${u}`, src: `${apiBase()}/3d/${encodeURIComponent(u)}?animation=walk` }));
-    });
-    updateEmbed();
-    $$("#panel-3d [data-copy-target]").forEach(b => b.addEventListener("click", () => copy($("#" + b.dataset.copyTarget).textContent, b)));
   }
 
   async function loadSources() {

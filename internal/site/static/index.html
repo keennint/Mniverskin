@@ -36,7 +36,6 @@
       <button role="tab" id="tab-docs" aria-controls="panel-docs" aria-selected="true" tabindex="0">Documentation</button>
       <button role="tab" id="tab-live" aria-controls="panel-live" aria-selected="false" tabindex="-1">How it works (live)</button>
       <button role="tab" id="tab-play" aria-controls="panel-play" aria-selected="false" tabindex="-1">Playground</button>
-      <button role="tab" id="tab-3d" aria-controls="panel-3d" aria-selected="false" tabindex="-1">3D Viewer</button>
     </div>
   </div>
 </header>
@@ -156,26 +155,6 @@
           </ul>
         </section>
       </article>
-    </div>
-  </section>
-
-  <!-- ============ 3D VIEWER ============ -->
-  <section id="panel-3d" role="tabpanel" aria-labelledby="tab-3d" tabindex="0" hidden>
-    <div class="viewer3d">
-      <h1>3D Skin Viewer</h1>
-      <p class="lead">Embed an interactive, draggable 3D viewer with an iframe. The viewer loads only when you ask.</p>
-      <div class="field">
-        <label for="v3d-user">Player</label>
-        <input id="v3d-user" value="MegalodonUwU" maxlength="36" spellcheck="false" autocomplete="off">
-      </div>
-      <div class="field">
-        <label for="v3d-embed">Embed code</label>
-        <pre class="code" id="v3d-embed-code"><code></code></pre>
-        <button type="button" class="btn small" data-copy-target="v3d-embed-code">Copy</button>
-      </div>
-      <div class="viewer-card" id="v3d-preview">
-        <button type="button" class="btn" id="v3d-load">Load 3D preview</button>
-      </div>
     </div>
   </section>
 
