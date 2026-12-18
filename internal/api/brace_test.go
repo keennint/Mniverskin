@@ -3,6 +3,7 @@ package api
 import (
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"skinapi/internal/config"
@@ -24,6 +25,18 @@ func TestApplyBraceBlocks(t *testing.T) {
 			name:   "mismatch is ignored",
 			query:  "@Notch{type=bust,view=front}",
 			player: "jeb_",
+			want:   map[string]string{},
+		},
+		{
+			name:   "unicode name matches",
+			query:  "@Jörg{size=120}",
+			player: "jörg",
+			want:   map[string]string{"size": "120"},
+		},
+		{
+			name:   "unicode mismatch ignored",
+			query:  "@Jörg{size=120}",
+			player: "notch",
 			want:   map[string]string{},
 		},
 		{
@@ -52,22 +65,11 @@ func TestApplyBraceBlocks(t *testing.T) {
 			if n := len(q); n != len(tc.want) {
 				t.Fatalf("%s: query has %d params, want %d: %v", tc.name, n, len(tc.want), q)
 			}
-			if len(r.URL.RawQuery) > 0 && containsAny(r.URL.RawQuery, "@{") {
+			if len(r.URL.RawQuery) > 0 && strings.ContainsAny(r.URL.RawQuery, "@{") {
 				t.Fatalf("%s: braces survive in RawQuery: %q", tc.name, r.URL.RawQuery)
 			}
 		})
 	}
-}
-
-func containsAny(s, any string) bool {
-	for _, r := range any {
-		for _, c := range s {
-			if c == r {
-				return true
-			}
-		}
-	}
-	return false
 }
 
 // A brace-block type override must land on the same canonical render-cache key as a plain
