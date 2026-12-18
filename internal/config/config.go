@@ -33,7 +33,7 @@ func Load() Config {
 		RateLimitPerMinute: max(0, envInt("RATE_LIMIT_PER_MINUTE", 120)),
 		RenderConcurrency:  conc,
 		RenderMaxQueue:     max(1, envInt("RENDER_MAX_QUEUE", conc*16)),
-		TrustProxy:         env("TRUST_PROXY", "true") != "false",
+		TrustProxy:         isTrue(env("TRUST_PROXY", "false")),
 		CacheDir:           env("CACHE_DIR", "cache"),
 		CacheMaxMB:         max(0, envInt("CACHE_MAX_MB", 512)), // negative would mean unlimited in diskcache.Open
 		ProviderStaggerMS:  max(0, envInt("PROVIDER_STAGGER_MS", 300)),

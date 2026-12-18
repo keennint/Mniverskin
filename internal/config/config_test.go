@@ -27,6 +27,21 @@ func TestNumericsClampToNonNegative(t *testing.T) {
 	}
 }
 
+func TestTrustProxy(t *testing.T) {
+	t.Setenv("TRUST_PROXY", "") // env() treats empty as unset
+	if Load().TrustProxy {
+		t.Error("TRUST_PROXY unset must default to false")
+	}
+	t.Setenv("TRUST_PROXY", "true")
+	if !Load().TrustProxy {
+		t.Error("TRUST_PROXY=true must be true")
+	}
+	t.Setenv("TRUST_PROXY", "false")
+	if Load().TrustProxy {
+		t.Error("TRUST_PROXY=false must be false")
+	}
+}
+
 func TestExtraSitesCountOnlyValidURLs(t *testing.T) {
 	t.Setenv("EXTRA_BLESSING_SITES", "not-a-url,https://ok.example")
 	c := Load()

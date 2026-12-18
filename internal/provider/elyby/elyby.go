@@ -12,12 +12,12 @@ import (
 	"skinapi/internal/skin"
 )
 
-const baseURL = "http://skinsystem.ely.by/textures/"
+const baseURL = "https://skinsystem.ely.by/textures/"
 
 func init() {
 	provider.Register(&ElyBy{
 		api: httpx.New("Ely.by", 10*time.Second, ""),
-		tex: httpx.New("Ely.by textures", 15*time.Second, ""),
+		tex: httpx.NewWithHTTP("Ely.by textures", httpx.SafeTextureClient(15*time.Second)),
 	})
 }
 
@@ -58,7 +58,11 @@ func (e *ElyBy) Fetch(ctx context.Context, player string) (*skin.Skin, error) {
 	if r.Skin.URL == "" {
 		return nil, skin.ErrNotFound
 	}
-	return e.tex.Texture(ctx, r.Skin.URL, r.Skin.Metadata.Model == "slim")
+	skinURL, err := httpx.SafeTextureURL(r.Skin.URL)
+	if err != nil {
+		return nil, skin.ErrNotFound
+	}
+	return e.tex.Texture(ctx, skinURL, r.Skin.Metadata.Model == "slim")
 }
 
 // FetchCape returns the player's Ely.by cape.
@@ -70,5 +74,9 @@ func (e *ElyBy) FetchCape(ctx context.Context, player string) ([]byte, error) {
 	if r.Cape.URL == "" {
 		return nil, skin.ErrNotFound
 	}
-	return e.tex.Cape(ctx, r.Cape.URL)
+	capeURL, err := httpx.SafeTextureURL(r.Cape.URL)
+	if err != nil {
+		return nil, skin.ErrNotFound
+	}
+	return e.tex.Cape(ctx, capeURL)
 }

@@ -71,7 +71,7 @@ func (s *Server) serveCapeFront(w http.ResponseWriter, r *http.Request, player, 
 		}
 		size = n
 	}
-	key := strings.ToLower(r.URL.Path + "?" + r.URL.RawQuery)
+	key := strings.ToLower(r.URL.Path + "?" + r.URL.Query().Encode())
 	if img, ok := s.renders.Get(key); ok {
 		writeImage(w, r, img, false)
 		return

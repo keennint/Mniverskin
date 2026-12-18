@@ -81,7 +81,7 @@ Responses carry `Cache-Control` and `ETag` (304 on match). Limits: 120 requests/
 | `PROVIDER_STAGGER_MS` (head start before the next source is asked too) | `300` |
 | `DISABLE_SITE` (`true` serves only the API: no docs page, no `/trace` or `/timings`; `/` returns the JSON index and the 3D viewer still works) | `false` |
 | `LOG_FORMAT` (`json` for structured logs) | text |
-| `TRUST_PROXY` (use rightmost `X-Forwarded-For`) | `true` |
+| `TRUST_PROXY` (use rightmost `X-Forwarded-For` as the client IP; set `true` behind a reverse proxy such as nginx or Railway, or per-IP rate limits key on the proxy address — leave `false` when exposed directly) | `false` |
 
 Lookups: sources are asked in priority order, but the next one is also started after `PROVIDER_STAGGER_MS`, or at once when the previous says "not found". The first source in order that has a skin wins, so the answer is the same as asking one by one, only faster. Results are kept in memory (10 minutes for skins, 2 for misses) and on disk; when every source is down, an older copy on disk is served instead of an error.
 

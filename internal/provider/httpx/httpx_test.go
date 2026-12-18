@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"skinapi/internal/skin"
@@ -35,5 +36,18 @@ func TestGetTreatsMissingAsNotFound(t *testing.T) {
 		if !errors.Is(err, skin.ErrNotFound) {
 			t.Fatalf("status %d: got %v, want ErrNotFound", code, err)
 		}
+	}
+}
+
+func TestSafeTextureURL(t *testing.T) {
+	if _, err := SafeTextureURL("https://textures.minecraft.net/foo.png"); err != nil {
+		t.Fatalf("expected ok: %v", err)
+	}
+	got, err := SafeTextureURL("http://auth.tlauncher.org/skin/fileservice/skins/skin_notch.png")
+	if err != nil {
+		t.Fatalf("expected ok: %v", err)
+	}
+	if !strings.HasPrefix(got, "https://") {
+		t.Fatalf("http URL not upgraded: %s", got)
 	}
 }

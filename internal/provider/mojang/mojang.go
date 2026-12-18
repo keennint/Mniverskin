@@ -24,7 +24,7 @@ const (
 func init() {
 	provider.Register(&Mojang{
 		api:  httpx.New("Mojang", 10*time.Second, ""),
-		tex:  httpx.New("Mojang textures", 15*time.Second, ""),
+		tex:  httpx.NewWithHTTP("Mojang textures", httpx.SafeTextureClient(15*time.Second)),
 		ids:  cache.New[string](20000, nil),
 		prof: cache.New[profile](20000, nil),
 	})
@@ -163,7 +163,11 @@ func (m *Mojang) FetchUUID(ctx context.Context, id string) (*skin.Skin, error) {
 	if t.URL == "" {
 		return nil, skin.ErrNotFound
 	}
-	return m.tex.Texture(ctx, t.URL, t.Metadata.Model == "slim")
+	skinURL, err := httpx.SafeTextureURL(t.URL)
+	if err != nil {
+		return nil, skin.ErrNotFound
+	}
+	return m.tex.Texture(ctx, skinURL, t.Metadata.Model == "slim")
 }
 
 // FetchCape returns the player's Mojang cape (also resolves UUIDs).
@@ -182,5 +186,9 @@ func (m *Mojang) FetchCape(ctx context.Context, player string) ([]byte, error) {
 	if c.URL == "" {
 		return nil, skin.ErrNotFound
 	}
-	return m.tex.Cape(ctx, c.URL)
+	capeURL, err := httpx.SafeTextureURL(c.URL)
+	if err != nil {
+		return nil, skin.ErrNotFound
+	}
+	return m.tex.Cape(ctx, capeURL)
 }

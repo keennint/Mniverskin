@@ -270,7 +270,7 @@ func (s *Server) serveImage(w http.ResponseWriter, r *http.Request, rd skintype.
 		return
 	}
 
-	key := strings.ToLower(r.URL.Path + "?" + r.URL.RawQuery)
+	key := strings.ToLower(r.URL.Path + "?" + r.URL.Query().Encode())
 	if img, ok := s.renders.Get(key); ok && s.renderCurrent(img, player, priority) {
 		d := time.Since(began)
 		metrics.ObservePhase("image:cache_hit", d)

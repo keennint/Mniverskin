@@ -148,19 +148,6 @@ func TestFetchRejectsBadName(t *testing.T) {
 	}
 }
 
-func TestSafeTextureURL(t *testing.T) {
-	if _, err := safeTextureURL("https://textures.minecraft.net/foo.png"); err != nil {
-		t.Fatalf("expected ok: %v", err)
-	}
-	got, err := safeTextureURL("http://auth.tlauncher.org/skin/fileservice/skins/skin_notch.png")
-	if err != nil {
-		t.Fatalf("expected ok: %v", err)
-	}
-	if !strings.HasPrefix(got, "https://") {
-		t.Fatalf("http URL not upgraded: %s", got)
-	}
-}
-
 func TestFetchAcceptsPlainHTTPTextureURL(t *testing.T) {
 	both := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.Contains(r.URL.Path, "/profile/") {
@@ -198,7 +185,7 @@ func TestTextureClientBlocksRedirectToPrivate(t *testing.T) {
 	defer redir.Close()
 
 	client := redir.Client()
-	client.CheckRedirect = safeTextureClient(0).CheckRedirect
+	client.CheckRedirect = httpx.SafeTextureClient(0).CheckRedirect
 	tl := &TLauncher{profileBase: "https://auth.example.test/profile/", api: httpx.NewWithHTTP("TLauncher", client), tex: httpx.NewWithHTTP("TLauncher textures", client)}
 	// Force texture fetch through redir (profile returns URL pointing to redir host, rewritten by transport).
 	profile := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -226,7 +213,7 @@ func TestTextureClientBlocksRedirectToPrivate(t *testing.T) {
 		r2.Host = to.Host
 		return base.RoundTrip(r2)
 	})
-	pclient.CheckRedirect = safeTextureClient(0).CheckRedirect
+	pclient.CheckRedirect = httpx.SafeTextureClient(0).CheckRedirect
 	tl = &TLauncher{profileBase: "https://auth.example.test/profile/", api: httpx.NewWithHTTP("TLauncher", pclient), tex: httpx.NewWithHTTP("TLauncher textures", pclient)}
 	_, err := tl.Fetch(context.Background(), "Steve")
 	if err == nil {

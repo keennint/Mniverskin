@@ -8,8 +8,12 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
+	"net/url"
+	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"skinapi/internal/skin"
@@ -245,4 +249,67 @@ func (c *Client) Cape(ctx context.Context, url string) ([]byte, error) {
 		return nil, skin.ErrNotFound
 	}
 	return b, nil
+}
+
+// SafeTextureURL validates a texture URL taken from an upstream profile:
+// http(s) with a host and no userinfo, no localhost/*.local/*.internal names
+// and no loopback/private/link-local/unspecified literal IPs. The scheme is
+// forced to https.
+func SafeTextureURL(raw string) (string, error) {
+	u, err := url.Parse(strings.TrimSpace(raw))
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil {
+		return "", skin.ErrNotFound
+	}
+	host := strings.ToLower(u.Hostname())
+	if host == "localhost" || strings.HasSuffix(host, ".localhost") || strings.HasSuffix(host, ".local") || strings.HasSuffix(host, ".internal") {
+		return "", skin.ErrNotFound
+	}
+	if ip := net.ParseIP(host); ip != nil {
+		if ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalMulticast() || ip.IsLinkLocalUnicast() || ip.IsUnspecified() {
+			return "", skin.ErrNotFound
+		}
+	}
+	u.Scheme = "https"
+	// Literal-IP checks above do not cover a public hostname resolving to a private IP (DNS rebinding);
+	// SafeTextureClient also blocks private/reserved resolved IPs at dial time.
+	return u.String(), nil
+}
+
+// SafeTextureClient is an http.Client for texture hosts: it blocks private and
+// reserved resolved IPs at dial time (anti DNS rebinding) and refuses redirects
+// to URLs that fail SafeTextureURL.
+func SafeTextureClient(timeout time.Duration) *http.Client {
+	dialer := &net.Dialer{
+		Timeout:   10 * time.Second,
+		KeepAlive: 30 * time.Second,
+		Control: func(network, address string, _ syscall.RawConn) error {
+			host, _, err := net.SplitHostPort(address)
+			if err != nil {
+				return err
+			}
+			ip := net.ParseIP(host)
+			if ip == nil {
+				return nil
+			}
+			if ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalMulticast() || ip.IsLinkLocalUnicast() || ip.IsUnspecified() {
+				return fmt.Errorf("blocked private address")
+			}
+			return nil
+		},
+	}
+	t := http.DefaultTransport.(*http.Transport).Clone()
+	t.DialContext = dialer.DialContext
+	return &http.Client{
+		Timeout:   timeout,
+		Transport: t,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) >= 3 {
+				return fmt.Errorf("too many redirects")
+			}
+			if _, err := SafeTextureURL(req.URL.String()); err != nil {
+				return fmt.Errorf("blocked redirect target")
+			}
+			return nil
+		},
+	}
 }

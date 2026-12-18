@@ -4,12 +4,8 @@ package tlauncher
 import (
 	"context"
 	"encoding/json"
-	"fmt"
-	"net"
-	"net/http"
 	"net/url"
 	"strings"
-	"syscall"
 	"time"
 
 	"skinapi/internal/provider"
@@ -23,7 +19,7 @@ func init() {
 	provider.Register(&TLauncher{
 		profileBase: defaultProfileURL,
 		api:         httpx.New("TLauncher", 10*time.Second, ""),
-		tex:         httpx.NewWithHTTP("TLauncher textures", safeTextureClient(15*time.Second)),
+		tex:         httpx.NewWithHTTP("TLauncher textures", httpx.SafeTextureClient(15*time.Second)),
 	})
 }
 
@@ -68,7 +64,7 @@ func (t *TLauncher) Fetch(ctx context.Context, player string) (*skin.Skin, error
 	if err != nil {
 		return nil, err
 	}
-	skinURL, err := safeTextureURL(r.Skin.URL)
+	skinURL, err := httpx.SafeTextureURL(r.Skin.URL)
 	if err != nil {
 		return nil, skin.ErrNotFound
 	}
@@ -83,65 +79,9 @@ func (t *TLauncher) FetchCape(ctx context.Context, player string) ([]byte, error
 	if r.Cape.URL == "" {
 		return nil, skin.ErrNotFound
 	}
-	capeURL, err := safeTextureURL(r.Cape.URL)
+	capeURL, err := httpx.SafeTextureURL(r.Cape.URL)
 	if err != nil {
 		return nil, skin.ErrNotFound
 	}
 	return t.tex.Cape(ctx, capeURL)
-}
-
-func safeTextureURL(raw string) (string, error) {
-	u, err := url.Parse(strings.TrimSpace(raw))
-	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" || u.User != nil {
-		return "", skin.ErrNotFound
-	}
-	host := strings.ToLower(u.Hostname())
-	if host == "localhost" || strings.HasSuffix(host, ".localhost") || strings.HasSuffix(host, ".local") || strings.HasSuffix(host, ".internal") {
-		return "", skin.ErrNotFound
-	}
-	if ip := net.ParseIP(host); ip != nil {
-		if ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalMulticast() || ip.IsLinkLocalUnicast() || ip.IsUnspecified() {
-			return "", skin.ErrNotFound
-		}
-	}
-	u.Scheme = "https"
-	// Literal-IP checks above do not cover a public hostname resolving to a private IP (DNS rebinding);
-	// safeTextureClient also blocks private/reserved resolved IPs at dial time.
-	return u.String(), nil
-}
-
-func safeTextureClient(timeout time.Duration) *http.Client {
-	dialer := &net.Dialer{
-		Timeout:   10 * time.Second,
-		KeepAlive: 30 * time.Second,
-		Control: func(network, address string, _ syscall.RawConn) error {
-			host, _, err := net.SplitHostPort(address)
-			if err != nil {
-				return err
-			}
-			ip := net.ParseIP(host)
-			if ip == nil {
-				return nil
-			}
-			if ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalMulticast() || ip.IsLinkLocalUnicast() || ip.IsUnspecified() {
-				return fmt.Errorf("blocked private address")
-			}
-			return nil
-		},
-	}
-	t := http.DefaultTransport.(*http.Transport).Clone()
-	t.DialContext = dialer.DialContext
-	return &http.Client{
-		Timeout:   timeout,
-		Transport: t,
-		CheckRedirect: func(req *http.Request, via []*http.Request) error {
-			if len(via) >= 3 {
-				return fmt.Errorf("too many redirects")
-			}
-			if _, err := safeTextureURL(req.URL.String()); err != nil {
-				return fmt.Errorf("blocked redirect target")
-			}
-			return nil
-		},
-	}
 }
