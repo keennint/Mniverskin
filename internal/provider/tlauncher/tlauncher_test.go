@@ -56,12 +56,6 @@ func mustParseURL(s string) *struct{ Scheme, Host string } {
 	return &struct{ Scheme, Host string }{Scheme: scheme, Host: parts[0]}
 }
 
-func newTestProvider(profileBase string, client *http.Client) *TLauncher {
-	api := httpx.NewWithHTTP("TLauncher", client)
-	tex := httpx.NewWithHTTP("TLauncher textures", client)
-	return &TLauncher{profileBase: profileBase, api: api, tex: tex}
-}
-
 func TestFetchValidSlim(t *testing.T) {
 	both := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if strings.Contains(r.URL.Path, "/profile/") {
