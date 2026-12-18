@@ -310,6 +310,15 @@ func (s *Server) serveImage(w http.ResponseWriter, r *http.Request, rd skintype.
 	}
 	lookup := time.Since(lookupStart)
 
+	// Iso 3D types can draw the player's cape; nil (cape=0, none, or lookup failure) keeps the skin-only render.
+	if ca, ok := rd.(skintype.CapeAware); ok {
+		if cape := s.capeForRender(r, player, priority); cape != nil {
+			if rf, err := ca.PrepareCape(skintype.Params{Q: q}, cape); err == nil {
+				render = rf
+			}
+		}
+	}
+
 	var drawn time.Duration
 	queueStart := time.Now()
 	data, err := s.sched.run(r.Context(), key, func() ([]byte, error) {

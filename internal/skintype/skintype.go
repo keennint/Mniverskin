@@ -33,6 +33,13 @@ type Renderer interface {
 // instead of stretching, and the canvas is at least 64px.
 type Smooth interface{ Smooth() bool }
 
+// CapeAware is implemented by renderers that can draw the player's cape.
+// cape is nil when the player has no cape or the request set cape=0; the render
+// must then be identical to the one Prepare returns.
+type CapeAware interface {
+	PrepareCape(p Params, cape *image.NRGBA) (RenderFunc, error)
+}
+
 // Page is a non-image skin type (raw texture, download, viewer).
 type Page interface {
 	Name() string

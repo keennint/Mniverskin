@@ -8,6 +8,27 @@ const (
 	poseLegL      = 0.0
 )
 
+// capeBox is the cape mesh: the box atlas for a 10x16x1 cape texture (origin 0,0),
+// with the two big faces swapped so the decorated outside — region (1,1) — faces -z,
+// away from the body, like skinview3d's cape model (+z inside, -z outside).
+func capeBox() *geometry {
+	g := buildBox(f3{10, 16, 1}, f2{0, 0}, f3{10, 16, 1}, 1)
+	for j := 0; j < 8; j++ { // face 0 (+z) and face 1 (-z) hold 8 uv floats each
+		g.uv[j], g.uv[8+j] = g.uv[8+j], g.uv[j]
+	}
+	return g
+}
+
+// capePart hangs the cape behind the torso: top at y=24 (shoulders), just off the
+// torso's back face so the two never z-fight. Bust crops it like every other part.
+func capePart(bust bool) part {
+	keep := 1.0
+	if bust {
+		keep = 0.5
+	}
+	return part{g: capeBox(), m: translate(0, 24-16*keep/2, -2.6), mask: false}
+}
+
 type mode int
 
 const (

@@ -34,7 +34,7 @@ GET /{username}/{size}                    shorthand for avatar
 GET /3d/{username}                        interactive 3D viewer (?animation=walk|run|idle|wave|fly|crouch|none, rotate=false, bg=transparent|RRGGBB)
 GET /skin/{username}                      raw texture, X-Skin-Model: slim|classic
 GET /download/{username}                  raw texture as a file
-GET /cape/{username}                      raw cape texture (404 when none; 3D viewer shows it, ?cape=false hides it)
+GET /cape/{username}                      raw cape texture (404 when none; shown by default on 3D types, cape=0 hides it)
 GET /capefront/{username}[/{size}]        the outside of the cape as an image
 GET /trace/{username}                     runs one uncached lookup and returns what each source did and when (?priority=); used by the live docs tab
 GET /providers                            sources with priority digit, capabilities and recent health

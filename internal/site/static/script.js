@@ -36,7 +36,7 @@
     { name: "mirror", kind: "sel", opts: ["left", "right"], types: BODYLIKE, vals: "left, right", doc: "Mirror the figure." },
     { name: "yaw", kind: "num", min: -360, max: 360, types: ISO, vals: "-360 to 360", doc: "Camera rotation around the figure." },
     { name: "pitch", kind: "num", min: -90, max: 90, types: ISO, vals: "-90 to 90", doc: "Camera tilt." },
-    { name: "layers", kind: "layers", types: LAYERED, vals: LAYERS.join(", "), doc: "Set to 0 to hide that skin layer." },
+    { name: "layers", kind: "layers", types: LAYERED, vals: LAYERS.join(", "), doc: "Set to 0 to hide that skin layer. cape=0 also hides the cape on iso 3D renders (isobust, isobody)." },
     { name: "outline", kind: "sel", opts: ["on", "off"], def: "on", types: ["drops"], vals: "on, off", doc: "Darkened outline around the head, arms and legs." },
     { name: "aa", kind: "sel", opts: ["off", "1", "2", "3", "4"], types: AAABLE, vals: "off, 1 to 4", doc: "Anti-aliasing level." },
     { name: "priority", kind: "global", types: ["all"], vals: "digits, e.g. 213", doc: "Source order: 1 Mojang, 2 Ely.by, 3 TLauncher, 4 SKMedix, 5 Drasl, 6 Blessing Skin, 7 LittleSkin, 8 and 9 extra Blessing Skin servers when configured. Unlisted sources follow as fallbacks." },
@@ -47,7 +47,7 @@
     { name: "animation", kind: "sel", opts: ["walk", "run", "idle", "wave", "fly", "crouch", "none"], def: "walk" },
     { name: "rotate", kind: "sel", opts: ["true", "false"], def: "true" },
     { name: "bg", kind: "text", ph: "transparent or RRGGBB" },
-    { name: "cape", kind: "sel", opts: ["true", "false"], def: "true" },
+    { name: "cape", kind: "sel", opts: ["1", "0"], def: "1" },
     { name: "layers", kind: "layers" },
   ];
 
@@ -449,7 +449,7 @@
   function queryFor() {
     const q = {};
     for (const p of paramsFor(state.type)) {
-      if (p.kind === "layers") { for (const l of LAYERS) if (state.p[l] === "0") q[l] = "0"; continue; }
+      if (p.kind === "layers") { for (const l of LAYERS) if (state.p[l] === "0") q[l] = "0"; if (ISO.includes(state.type) && state.p.cape === "0") q.cape = "0"; continue; }
       const v = state.p[p.name];
       if (v === "" || v == null) continue;
       if (p.kind === "range" && Number(v) === p.def) continue;
@@ -485,6 +485,12 @@
         cb.checked = state.p[l] === "0";
         cb.addEventListener("change", () => { state.p[l] = cb.checked ? "0" : ""; update(); });
         g.append(h("label", { class: "check", for: "l-" + l }, cb, l));
+      }
+      if (ISO.includes(state.type)) {
+        const cape = h("input", { type: "checkbox", id: "l-cape" });
+        cape.checked = state.p.cape !== "0";
+        cape.addEventListener("change", () => { state.p.cape = cape.checked ? "" : "0"; update(); });
+        g.append(h("label", { class: "check", for: "l-cape" }, cape, "cape"));
       }
       fs.append(g); return fs;
     }
@@ -601,7 +607,7 @@
     if (NAME_RE.test(sp.get("u") || "")) state.user = sp.get("u");
     state.p = {};
     for (const p of paramsFor(state.type)) {
-      if (p.kind === "layers") { for (const l of LAYERS) if (sp.get(l) === "0") state.p[l] = "0"; }
+      if (p.kind === "layers") { for (const l of LAYERS) if (sp.get(l) === "0") state.p[l] = "0"; if (sp.get("cape") === "0") state.p.cape = "0"; }
       else if (sp.has(p.name)) state.p[p.name] = sp.get(p.name);
     }
     state.priority = (sp.get("priority") || "").replace(/[^1-9]/g, "").slice(0, 9);

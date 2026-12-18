@@ -126,7 +126,7 @@
             <li><code>rotate=false</code> stops the auto-rotation</li>
             <li><code>bg=transparent</code> or <code>bg=RRGGBB</code> sets the background</li>
             <li>Hide second layers with <code>hat</code>, <code>jacket</code>, <code>sleeves</code>, <code>pants</code>, <code>lsleeve</code>, <code>rsleeve</code>, <code>lpants</code>, <code>rpants</code> set to <code>0</code>, or <code>layers=0</code> for all of them</li>
-            <li>The player's cape is shown when they have one; <code>cape=false</code> hides it</li>
+            <li>The player's cape is shown when they have one; <code>cape=0</code> (or <code>cape=false</code>) hides it. The iso 3D renders (<code>isobust</code>, <code>isobody</code>) draw the cape the same way: shown by default, <code>cape=0</code> removes it</li>
             <li><code>/cape/{player}</code> returns the raw cape texture (404 without one); <code>/capefront/{player}/{size}</code> returns its outside as an image</li>
           </ul>
           <div class="viewer-card" id="doc-viewer">

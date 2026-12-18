@@ -124,3 +124,30 @@ func TestProvidersAndMetrics(t *testing.T) {
 		t.Fatalf("/metrics: %d %s", m.Code, m.Body.String())
 	}
 }
+
+// Iso 3D renders draw the player's cape; cape=0 removes it and a missing cape
+// degrades to the plain skin render.
+func TestIsoCapeWiring(t *testing.T) {
+	h := capeHandler(t)
+
+	caped := get(h, "/isobody/caped")
+	if caped.Code != http.StatusOK {
+		t.Fatalf("/isobody/caped: %d", caped.Code)
+	}
+	noCape := get(h, "/isobody/caped?cape=0")
+	if noCape.Code != http.StatusOK {
+		t.Fatalf("/isobody/caped?cape=0: %d", noCape.Code)
+	}
+	plain := get(h, "/isobody/nobody")
+	if plain.Code != http.StatusOK {
+		t.Fatalf("/isobody/nobody: %d", plain.Code)
+	}
+	// All players get the default skin here, so cape=0 on a caped player must be
+	// byte-identical to a player without a cape.
+	if !bytes.Equal(noCape.Body.Bytes(), plain.Body.Bytes()) {
+		t.Fatal("cape=0 must equal the skin-only render")
+	}
+	if bytes.Equal(caped.Body.Bytes(), plain.Body.Bytes()) {
+		t.Fatal("cape must change the render")
+	}
+}

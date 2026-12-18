@@ -37,6 +37,20 @@ func (k kind) DefaultSize() int { return k.size }
 func (k kind) Smooth() bool     { return true }
 
 func (k kind) Prepare(p skintype.Params) (skintype.RenderFunc, error) {
+	return k.prepare(p, nil)
+}
+
+// PrepareCape implements skintype.CapeAware: the render gains the player's cape when
+// it has one. Without a cape, or with cape=0, it renders exactly like Prepare.
+func (k kind) PrepareCape(p skintype.Params, cape *image.NRGBA) (skintype.RenderFunc, error) {
+	if cape == nil || !p.Flag("cape", true) {
+		return k.Prepare(p)
+	}
+	tex := newTexture(&skin.Skin{Image: cape, K: max(1, cape.Bounds().Dx()/64)})
+	return k.prepare(p, tex)
+}
+
+func (k kind) prepare(p skintype.Params, cape *texture) (skintype.RenderFunc, error) {
 	yaw, err := p.Angle("yaw", -360, 360)
 	if err != nil {
 		return nil, err
@@ -57,11 +71,11 @@ func (k kind) Prepare(p skintype.Params) (skintype.RenderFunc, error) {
 		el = *pitch
 	}
 	return func(s *skin.Skin, slim bool, size int) *image.NRGBA {
-		return render(s, size, slim, az, el, k.mode, layers)
+		return render(s, size, slim, az, el, k.mode, layers, cape)
 	}, nil
 }
 
-func render(s *skin.Skin, size int, slim bool, azimDeg, elevDeg float64, m mode, o skintype.Layers) *image.NRGBA {
+func render(s *skin.Skin, size int, slim bool, azimDeg, elevDeg float64, m mode, o skintype.Layers, cape *texture) *image.NRGBA {
 	isometric := m != bigHead
 	outSize := clampInt(size, 64, 2048)
 	// Keep the supersampled buffer under 2048px a side so antialiasing a huge render isn't costly.
@@ -84,6 +98,11 @@ func render(s *skin.Skin, size int, slim bool, azimDeg, elevDeg float64, m mode,
 		parts = isoParts(slim, legacy, opaqueHat, o, false)
 	default:
 		parts = bigHeadParts(slim, legacy, opaqueHat, o)
+	}
+	// Only the torso modes carry a cape; a floating head has nothing to hang it on.
+	var capeParts []part
+	if cape != nil && (m == isoBust || m == isoBody) {
+		capeParts = []part{capePart(m == isoBust)}
 	}
 	isoTargetY, isoHalf := 0.0, 8.4
 	switch m {
@@ -123,44 +142,52 @@ func render(s *skin.Skin, size int, slim bool, azimDeg, elevDeg float64, m mode,
 		v     [3]vertex
 		shade float64
 		mask  bool
+		tex   *texture
 	}
 	var tris []screenTri
-	for _, pt := range parts {
-		g := pt.g
-		vcount := len(g.pos) / 3
-		wp := make([]vec, vcount)
-		wn := make([]vec, vcount)
-		for i := 0; i < vcount; i++ {
-			p := tPoint(pt.m, g.pos[i*3], g.pos[i*3+1], g.pos[i*3+2])
-			wp[i] = vec{p[0], p[1], p[2]}
-			wn[i] = norm(tDir(pt.m, g.nrm[i*3], g.nrm[i*3+1], g.nrm[i*3+2]))
-		}
-		for t := 0; t < len(g.idx); t += 3 {
-			tri := [3]int{g.idx[t], g.idx[t+1], g.idx[t+2]}
-			var verts [3]vertex
-			for j, vi := range tri {
-				cv := tPoint(view, wp[vi][0], wp[vi][1], wp[vi][2])
-				cp := tPoint(proj, cv[0], cv[1], cv[2])
-				cw := cp[3]
-				if cw == 0 {
-					cw = 1e-6
-				}
-				verts[j] = vertex{
-					(cp[0]/cw*0.5 + 0.5) * float64(w),
-					(1 - (cp[1]/cw*0.5 + 0.5)) * float64(h),
-					cp[2] / cw, 1 / cw,
-					g.uv[vi*2], g.uv[vi*2+1],
-				}
+	// collect gathers one part list's triangles, sampling from its own texture. The cape's
+	// triangles go in first so the body overdraws it wherever they overlap (the cape never
+	// hides the player; the z-buffer keeps the rest correct from either side).
+	collect := func(list []part, tx *texture) {
+		for _, pt := range list {
+			g := pt.g
+			vcount := len(g.pos) / 3
+			wp := make([]vec, vcount)
+			wn := make([]vec, vcount)
+			for i := 0; i < vcount; i++ {
+				p := tPoint(pt.m, g.pos[i*3], g.pos[i*3+1], g.pos[i*3+2])
+				wp[i] = vec{p[0], p[1], p[2]}
+				wn[i] = norm(tDir(pt.m, g.nrm[i*3], g.nrm[i*3+1], g.nrm[i*3+2]))
 			}
-			nrm := wn[tri[0]]
-			te := norm(sub(eye, wp[tri[0]]))
-			if dot(nrm, te) < 0 {
-				nrm = vec{-nrm[0], -nrm[1], -nrm[2]}
+			for t := 0; t < len(g.idx); t += 3 {
+				tri := [3]int{g.idx[t], g.idx[t+1], g.idx[t+2]}
+				var verts [3]vertex
+				for j, vi := range tri {
+					cv := tPoint(view, wp[vi][0], wp[vi][1], wp[vi][2])
+					cp := tPoint(proj, cv[0], cv[1], cv[2])
+					cw := cp[3]
+					if cw == 0 {
+						cw = 1e-6
+					}
+					verts[j] = vertex{
+						(cp[0]/cw*0.5 + 0.5) * float64(w),
+						(1 - (cp[1]/cw*0.5 + 0.5)) * float64(h),
+						cp[2] / cw, 1 / cw,
+						g.uv[vi*2], g.uv[vi*2+1],
+					}
+				}
+				nrm := wn[tri[0]]
+				te := norm(sub(eye, wp[tri[0]]))
+				if dot(nrm, te) < 0 {
+					nrm = vec{-nrm[0], -nrm[1], -nrm[2]}
+				}
+				shade := amb + dif*math.Max(0, dot(nrm, light))
+				tris = append(tris, screenTri{verts, shade, pt.mask, tx})
 			}
-			shade := amb + dif*math.Max(0, dot(nrm, light))
-			tris = append(tris, screenTri{verts, shade, pt.mask})
 		}
 	}
+	collect(capeParts, cape)
+	collect(parts, tex)
 
 	// Fill disjoint row bands concurrently; each band sees the triangles in the same
 	// order, so the result is identical to a single sequential pass.
@@ -176,7 +203,7 @@ func render(s *skin.Skin, size int, slim bool, azimDeg, elevDeg float64, m mode,
 	parallel(workers, outSize, tile, func(lo, hi int) {
 		for i := range tris {
 			t := &tris[i]
-			raster(t.v, color, zbuf, w, h, lo*ss, hi*ss, tex, t.shade, t.mask)
+			raster(t.v, color, zbuf, w, h, lo*ss, hi*ss, t.tex, t.shade, t.mask)
 		}
 		resolve(img, color, w, ss, lo, hi)
 	})

@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
+	"image"
 	"image/draw"
 	"image/png"
 	"log/slog"
@@ -18,6 +19,7 @@ import (
 	"skinapi/internal/provider"
 	"skinapi/internal/service"
 	"skinapi/internal/skin"
+	"skinapi/internal/skintype"
 )
 
 // capeRequest validates the player and priority shared by the cape endpoints and looks the cape up.
@@ -44,6 +46,26 @@ func (s *Server) capeRequest(w http.ResponseWriter, r *http.Request, player stri
 		http.Error(w, "No cape.", http.StatusNotFound)
 	}
 	return nil, false
+}
+
+// capeForRender decodes the player's cape for iso 3D renders. It returns nil when the
+// request set cape=0, the player has no cape, or lookup/decode fails — those renders
+// are skin-only, exactly like a renderer without cape support.
+func (s *Server) capeForRender(r *http.Request, player, priority string) *image.NRGBA {
+	if !(skintype.Params{Q: r.URL.Query()}.Flag("cape", true)) {
+		return nil
+	}
+	res := s.svc.LookupCape(r.Context(), player, priority)
+	if res.Status != service.Found || !skin.ValidCape(res.Cape) {
+		return nil
+	}
+	src, err := png.Decode(bytes.NewReader(res.Cape))
+	if err != nil {
+		return nil
+	}
+	full := imgutil.New(src.Bounds().Dx(), src.Bounds().Dy())
+	draw.Draw(full, full.Rect, src, src.Bounds().Min, draw.Src)
+	return full
 }
 
 // serveCape serves the raw cape texture: /cape/{player}.
