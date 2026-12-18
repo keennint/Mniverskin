@@ -3,8 +3,10 @@ package diskcache
 import (
 	"bytes"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 )
@@ -49,5 +51,38 @@ func TestTrimDeletesOldestFirst(t *testing.T) {
 	}
 	if _, _, ok := s.Get("k4"); !ok {
 		t.Error("the newest entry should remain")
+	}
+}
+
+// Sets above the threshold each spawn a trim; passes must serialize and a Set
+// arriving during a pass must still be trimmed by a later one.
+func TestTrimSerializesConcurrentSets(t *testing.T) {
+	s, err := Open(t.TempDir(), 10_000)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var wg sync.WaitGroup
+	for g := 0; g < 8; g++ {
+		wg.Add(1)
+		go func(g int) {
+			defer wg.Done()
+			for i := 0; i < 40; i++ {
+				s.Set(fmt.Sprintf("k%d-%d", g, i), make([]byte, 400))
+			}
+		}(g)
+	}
+	wg.Wait()
+	s.trim() // blocks behind any queued pass, then brings the store under budget
+	var total int64
+	filepath.WalkDir(s.dir, func(_ string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() {
+			if fi, err := d.Info(); err == nil {
+				total += fi.Size()
+			}
+		}
+		return nil
+	})
+	if total > s.maxBytes {
+		t.Fatalf("total %d exceeds budget %d: a trim pass was lost", total, s.maxBytes)
 	}
 }

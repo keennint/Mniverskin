@@ -20,7 +20,8 @@ type Store struct {
 	dir      string
 	maxBytes int64
 	mu       sync.Mutex
-	written  int64 // bytes written since the last trim
+	trimMu   sync.Mutex // serializes trim passes: one WalkDir+sort+delete at a time
+	written  int64      // bytes written since the last trim
 }
 
 // Open creates dir if needed. maxBytes <= 0 means unlimited. Returns nil, err when
@@ -98,10 +99,14 @@ func (s *Store) Set(key string, data []byte) error {
 }
 
 // trim deletes the oldest files until the total is under 90% of the budget.
+// At most one pass runs at a time; a Set-triggered trim arriving during a pass
+// blocks here and runs afterwards, so its bytes still get trimmed.
 func (s *Store) trim() {
 	if s.maxBytes <= 0 {
 		return
 	}
+	s.trimMu.Lock()
+	defer s.trimMu.Unlock()
 	type f struct {
 		path string
 		size int64

@@ -4,6 +4,8 @@ package service
 import (
 	"context"
 	"fmt"
+	"log/slog"
+	"runtime/debug"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -270,6 +272,31 @@ func (s *Service) run(key string, c *call, q func(context.Context) (Result, bool
 	stale := prev
 	var res Result
 	var degraded, fromDisk bool
+	// The cache/cleanup tail lives in a defer so a panic in q is recovered as an
+	// outage instead of leaking the inflight entry and hanging every waiter.
+	defer func() {
+		if r := recover(); r != nil {
+			slog.Error("lookup panic", "key", key, "panic", r, "stack", string(debug.Stack()))
+			res, degraded = Result{Status: Unavailable}, false
+		}
+		ttl := hitTTL
+		switch {
+		case res.Status == Found && degraded:
+			ttl = unavailableTTL // may not be the player's real skin
+		case res.Status == NotFound:
+			ttl = s.missTTL
+		case res.Status == Unavailable:
+			ttl = unavailableTTL
+		}
+		res.swr = res.Status == Found && ttl == hitTTL
+		s.cache.Set(key, res, ttl)
+		c.res = res
+		s.mu.Lock()
+		delete(s.inflight, key)
+		s.mu.Unlock()
+		close(c.done)
+	}()
+
 	if r, age, ok := s.diskGet(key); ok {
 		if (r.Status == Found && age < hitTTL) || (r.Status == NotFound && age < s.missTTL) {
 			res, fromDisk = r, true
@@ -290,22 +317,6 @@ func (s *Service) run(key string, c *call, q func(context.Context) (Result, bool
 			s.diskSet(key, res)
 		}
 	}
-	ttl := hitTTL
-	switch {
-	case res.Status == Found && degraded:
-		ttl = unavailableTTL // may not be the player's real skin
-	case res.Status == NotFound:
-		ttl = s.missTTL
-	case res.Status == Unavailable:
-		ttl = unavailableTTL
-	}
-	res.swr = res.Status == Found && ttl == hitTTL
-	s.cache.Set(key, res, ttl)
-	c.res = res
-	s.mu.Lock()
-	delete(s.inflight, key)
-	s.mu.Unlock()
-	close(c.done)
 }
 
 // Peek returns the skin currently cached for a lookup (fresh or stale) without any network use.

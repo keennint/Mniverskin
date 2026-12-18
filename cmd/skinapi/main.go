@@ -36,7 +36,8 @@ func main() {
 	pctx, stopPrewarm := context.WithCancel(context.Background())
 	defer stopPrewarm()
 	svc.StartPrewarm(pctx, 15*time.Second)
-	if cfg.CacheDir != "" {
+	// CacheMaxMB <= 0 disables the disk cache: diskcache.Open would treat it as unlimited.
+	if cfg.CacheDir != "" && cfg.CacheMaxMB > 0 {
 		if d, err := diskcache.Open(cfg.CacheDir, int64(cfg.CacheMaxMB)<<20); err != nil {
 			slog.Warn("disk cache disabled", "dir", cfg.CacheDir, "err", err)
 		} else {

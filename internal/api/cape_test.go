@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"image"
 	"image/png"
 	"net/http"
 	"strings"
@@ -27,6 +28,13 @@ func (capeProv) Fetch(context.Context, string) (*skin.Skin, error) {
 func (capeProv) FetchCape(_ context.Context, p string) ([]byte, error) {
 	if p == "caped" {
 		return assets.Steve, nil
+	}
+	if p == "badcape" {
+		// An implausible cape (8x8, under ValidCape's 22x17 minimum) must 404
+		// before any decode/render, not render garbage.
+		var b bytes.Buffer
+		png.Encode(&b, image.NewNRGBA(image.Rect(0, 0, 8, 8)))
+		return b.Bytes(), nil
 	}
 	return nil, skin.ErrNotFound
 }
@@ -69,6 +77,9 @@ func TestCapeEndpoints(t *testing.T) {
 	}
 	if got := get(h, "/capefront/caped/4").Code; got != 400 {
 		t.Errorf("size 4: %d", got)
+	}
+	if rec := get(h, "/capefront/badcape/160"); rec.Code != 404 || !strings.Contains(rec.Body.String(), "No cape.") {
+		t.Errorf("implausible cape: %d %q", rec.Code, rec.Body.String())
 	}
 }
 

@@ -7,6 +7,7 @@ package extrasites
 import (
 	"context"
 	"os"
+	"strconv"
 	"strings"
 
 	"skinapi/internal/provider"
@@ -21,9 +22,15 @@ func init() {
 			sites = append(sites, s)
 		}
 	}
-	for i := 0; i < len(sites) && i < 2; i++ {
-		if c := blessing.New("Extra "+sites[i], sites[i]); c != nil {
-			provider.Register(&Site{name: "extra" + string(rune('1'+i)), id: 8 + i, c: c})
+	// Number over valid sites only, matching how config counts them for extraN.
+	n := 0
+	for _, s := range sites {
+		if n == 2 {
+			break
+		}
+		if c := blessing.New("Extra "+s, s); c != nil {
+			n++
+			provider.Register(&Site{name: "extra" + strconv.Itoa(n), id: 7 + n, c: c})
 		}
 	}
 }

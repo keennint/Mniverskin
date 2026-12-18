@@ -2,6 +2,7 @@
 package config
 
 import (
+	"net/url"
 	"os"
 	"runtime"
 	"slices"
@@ -29,31 +30,38 @@ func Load() Config {
 	c := Config{
 		Addr:               ":" + env("PORT", "8080"),
 		Providers:          split(env("PROVIDERS", "mojang,elyby,skmedix,tlauncher,drasl,blessingskin,littleskin")),
-		RateLimitPerMinute: envInt("RATE_LIMIT_PER_MINUTE", 120),
+		RateLimitPerMinute: max(0, envInt("RATE_LIMIT_PER_MINUTE", 120)),
 		RenderConcurrency:  conc,
 		RenderMaxQueue:     max(1, envInt("RENDER_MAX_QUEUE", conc*16)),
 		TrustProxy:         env("TRUST_PROXY", "true") != "false",
 		CacheDir:           env("CACHE_DIR", "cache"),
-		CacheMaxMB:         envInt("CACHE_MAX_MB", 512),
-		ProviderStaggerMS:  envInt("PROVIDER_STAGGER_MS", 300),
+		CacheMaxMB:         max(0, envInt("CACHE_MAX_MB", 512)), // negative would mean unlimited in diskcache.Open
+		ProviderStaggerMS:  max(0, envInt("PROVIDER_STAGGER_MS", 300)),
 		MissTTLSeconds:     envInt("MISS_TTL_SECONDS", 120),
 		LogJSON:            env("LOG_FORMAT", "text") == "json",
 		DisableSite:        isTrue(env("DISABLE_SITE", "false")),
 	}
-	// Servers from EXTRA_BLESSING_SITES register as extra1/extra2; use them as the last fallbacks.
-	extras := 0
+	// Servers from EXTRA_BLESSING_SITES register as extra1/extra2 (provider/extrasites);
+	// count only the URLs that actually register there, numbered over the valid ones.
+	valid := 0
 	for _, s := range strings.Split(os.Getenv("EXTRA_BLESSING_SITES"), ",") {
-		if strings.TrimSpace(s) != "" {
-			extras++
+		if extraSiteOK(s) {
+			valid++
 		}
 	}
-	for i := 1; i <= min(extras, 2); i++ {
+	for i := 1; i <= min(valid, 2); i++ {
 		name := "extra" + strconv.Itoa(i)
 		if !slices.Contains(c.Providers, name) {
 			c.Providers = append(c.Providers, name)
 		}
 	}
 	return c
+}
+
+// extraSiteOK mirrors blessing.New's validity rule.
+func extraSiteOK(raw string) bool {
+	u, err := url.Parse(strings.TrimRight(strings.TrimSpace(raw), "/"))
+	return err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != ""
 }
 
 func isTrue(v string) bool {

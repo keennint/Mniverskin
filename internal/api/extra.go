@@ -16,6 +16,7 @@ import (
 	"skinapi/internal/metrics"
 	"skinapi/internal/provider"
 	"skinapi/internal/service"
+	"skinapi/internal/skin"
 )
 
 // capeRequest validates the player and priority shared by the cape endpoints and looks the cape up.
@@ -77,6 +78,10 @@ func (s *Server) serveCapeFront(w http.ResponseWriter, r *http.Request, player, 
 	}
 	b, ok := s.capeRequest(w, r, player)
 	if !ok {
+		return
+	}
+	if !skin.ValidCape(b) {
+		http.Error(w, "No cape.", http.StatusNotFound)
 		return
 	}
 	src, err := png.Decode(bytes.NewReader(b))
