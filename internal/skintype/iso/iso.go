@@ -102,7 +102,7 @@ func render(s *skin.Skin, size int, slim bool, azimDeg, elevDeg float64, m mode,
 	// Torso modes carry a cape: bigHead (3dpfp), isoBust, isoBody.
 	var capeParts []part
 	if cape != nil && (m == bigHead || m == isoBust || m == isoBody) {
-		capeParts = []part{capePart(m == isoBust || m == bigHead, m)}
+		capeParts = []part{capePart(m)}
 	}
 	isoTargetY, isoHalf := 0.0, 8.4
 	switch m {

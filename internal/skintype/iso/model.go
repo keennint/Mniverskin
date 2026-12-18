@@ -19,11 +19,11 @@ func capeBox() *geometry {
 	return g
 }
 
-// capePart hangs the cape behind the torso: top at y=24 (shoulders), just off the
-// torso's back face so the two never z-fight. Bust crops it like every other part.
-func capePart(bust bool, m mode) part {
+// capePart hangs the cape just off the torso's back face so the two never z-fight,
+// its top matching the torso's top. Bust-shaped torsos (isobust, 3dpfp) crop it like every other part.
+func capePart(m mode) part {
 	keep := 1.0
-	if bust {
+	if m == isoBust || m == bigHead {
 		keep = 0.5
 	}
 	// bigHead (3dpfp) torso center at y=9.5, height 7; iso torso center at y=18 (body) or 21 (bust), height 12/6.

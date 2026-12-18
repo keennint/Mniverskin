@@ -36,7 +36,7 @@
     { name: "mirror", kind: "sel", opts: ["left", "right"], types: BODYLIKE, vals: "left, right", doc: "Mirror the figure." },
     { name: "yaw", kind: "num", min: -360, max: 360, types: ISO, vals: "-360 to 360", doc: "Camera rotation around the figure." },
     { name: "pitch", kind: "num", min: -90, max: 90, types: ISO, vals: "-90 to 90", doc: "Camera tilt." },
-    { name: "layers", kind: "layers", types: LAYERED, vals: LAYERS.join(", "), doc: "Set to 0 to hide that skin layer. cape=0 also hides the cape on iso 3D renders (isobust, isobody)." },
+    { name: "layers", kind: "layers", types: LAYERED, vals: LAYERS.join(", "), doc: "Set to 0 to hide that skin layer. cape=0 also hides the cape on iso 3D renders (3dpfp, isobust, isobody)." },
     { name: "outline", kind: "sel", opts: ["on", "off"], def: "on", types: ["drops"], vals: "on, off", doc: "Darkened outline around the head, arms and legs." },
     { name: "aa", kind: "sel", opts: ["off", "1", "2", "3", "4"], types: AAABLE, vals: "off, 1 to 4", doc: "Anti-aliasing level." },
     { name: "priority", kind: "global", types: ["all"], vals: "digits, e.g. 213", doc: "Source order: 1 Mojang, 2 Ely.by, 3 TLauncher, 4 SKMedix, 5 Drasl, 6 Blessing Skin, 7 LittleSkin, 8 and 9 extra Blessing Skin servers when configured. Unlisted sources follow as fallbacks." },
@@ -486,7 +486,7 @@
         cb.addEventListener("change", () => { state.p[l] = cb.checked ? "0" : ""; update(); });
         g.append(h("label", { class: "check", for: "l-" + l }, cb, l));
       }
-      if (ISO.includes(state.type)) {
+      if (["3dpfp", "isobust", "isobody"].includes(state.type)) {
         const cape = h("input", { type: "checkbox", id: "l-cape" });
         cape.checked = state.p.cape !== "0";
         cape.addEventListener("change", () => { state.p.cape = cape.checked ? "" : "0"; update(); });
