@@ -19,12 +19,7 @@ import (
 
 func handler(t *testing.T, perMinute int) http.Handler {
 	t.Helper()
-	cfg := config.Config{Providers: []string{"mojang"}, RateLimitPerMinute: perMinute, RenderConcurrency: 1, RenderMaxQueue: 4}
-	svc, err := service.New(cfg.Providers)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return New(cfg, svc)
+	return handlerCfg(t, config.Config{Providers: []string{"mojang"}, RateLimitPerMinute: perMinute, RenderConcurrency: 1, RenderMaxQueue: 4})
 }
 
 func get(h http.Handler, path string) *httptest.ResponseRecorder {
@@ -137,6 +132,12 @@ func TestPlayerTypeExceptionUsesCanonicalRenderCacheKey(t *testing.T) {
 	}
 	if exception.Header().Get("ETag") != plain.Header().Get("ETag") {
 		t.Fatalf("type exception ETag %q, plain body ETag %q", exception.Header().Get("ETag"), plain.Header().Get("ETag"))
+	}
+
+	// A plain ?type= must not change the type: only an @name.type exception may (dispatch guard).
+	notchAvatar := get(h, "/avatar/Notch")
+	if typed := get(h, "/avatar/Notch?type=body"); typed.Code != http.StatusOK || typed.Header().Get("ETag") != notchAvatar.Header().Get("ETag") {
+		t.Fatalf("plain ?type= must not change the type: got %d ETag %q, want avatar ETag %q", typed.Code, typed.Header().Get("ETag"), notchAvatar.Header().Get("ETag"))
 	}
 	if !strings.Contains(plain.Header().Get("Server-Timing"), "cache;dur=") {
 		t.Fatalf("plain body should reuse the exception's canonical cache entry, got Server-Timing %q", plain.Header().Get("Server-Timing"))
