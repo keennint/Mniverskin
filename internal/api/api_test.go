@@ -88,7 +88,7 @@ func (s steveProv) Name() string {
 	}
 	return s.name
 }
-func (steveProv) ID() int      { return 82 }
+func (steveProv) ID() int { return 82 }
 func (steveProv) Fetch(context.Context, string) (*skin.Skin, error) {
 	return skin.Decode(assets.Steve, false)
 }

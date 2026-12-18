@@ -11,7 +11,9 @@ type dupProvider struct{}
 
 func (dupProvider) Name() string { return "dup" }
 func (dupProvider) ID() int      { return 99 }
-func (dupProvider) Fetch(ctx context.Context, player string) (*skin.Skin, error) { return nil, skin.ErrNotFound }
+func (dupProvider) Fetch(ctx context.Context, player string) (*skin.Skin, error) {
+	return nil, skin.ErrNotFound
+}
 
 // TestRegisterDuplicate panics when the same name is registered twice.
 func TestRegisterDuplicate(t *testing.T) {

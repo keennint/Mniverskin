@@ -29,7 +29,7 @@ func (c capeProv) Name() string {
 	}
 	return c.name
 }
-func (capeProv) ID() int      { return 81 }
+func (capeProv) ID() int { return 81 }
 func (capeProv) Fetch(context.Context, string) (*skin.Skin, error) {
 	return nil, skin.ErrNotFound
 }
