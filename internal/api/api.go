@@ -74,6 +74,7 @@ func New(cfg config.Config, svc *service.Service) http.Handler {
 		})
 		m.HandleFunc("GET /styles.css", func(w http.ResponseWriter, r *http.Request) { site.Serve(w, r, "styles.css") })
 		m.HandleFunc("GET /script.js", func(w http.ResponseWriter, r *http.Request) { site.Serve(w, r, "script.js") })
+		m.HandleFunc("GET /Oxanium-VF.woff2", func(w http.ResponseWriter, r *http.Request) { site.Serve(w, r, "Oxanium-VF.woff2") })
 		m.HandleFunc("GET /favicon.svg", func(w http.ResponseWriter, r *http.Request) { site.Serve(w, r, "favicon.svg") })
 		m.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, r *http.Request) { site.Serve(w, r, "favicon.svg") })
 		m.HandleFunc("GET /trace/{player}", s.trace)

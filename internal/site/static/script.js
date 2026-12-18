@@ -97,6 +97,15 @@
   const apiBase = () => baseInput.value.trim().replace(/\/+$/, "");
   const shownBase = () => apiBase() || location.origin;
 
+  $("#base-reset").addEventListener("click", () => {
+    baseInput.value = DEFAULT_BASE;
+    localStorage.removeItem("skinapi-base");
+    $$("[data-base]").forEach(s => s.textContent = shownBase());
+    resetThumbs();
+    loadSources();
+    if (playReady) update();
+  });
+
   function buildUrl(type, user, query, base = apiBase()) {
     const u = new URLSearchParams();
     for (const [k, v] of Object.entries(query)) if (v !== "" && v != null) u.set(k, v);
@@ -106,8 +115,9 @@
 
   /* ---------- tabs ---------- */
   const tabs = $$('[role=tab]');
-  const panels = { "tab-docs": $("#panel-docs"), "tab-live": $("#panel-live"), "tab-play": $("#panel-play") };
+  const panels = { "tab-docs": $("#panel-docs"), "tab-live": $("#panel-live"), "tab-play": $("#panel-play"), "tab-3d": $("#panel-3d") };
   let playReady = false;
+  let viewer3dReady = false;
 
   function selectTab(tab, { focus = false, hash = true } = {}) {
     for (const t of tabs) {
@@ -118,10 +128,11 @@
     }
     if (focus) tab.focus({ preventScroll: true });
     if (!(tab.id === 'tab-docs' && location.hash.startsWith('#d-'))) scrollTo(0, 0);
-    if (hash && !(tab.id === "tab-play" && location.hash.startsWith("#playground"))) history.replaceState(null, "", { "tab-play": "#playground", "tab-live": "#live" }[tab.id] || "#docs");
+    if (hash && !(tab.id === "tab-play" && location.hash.startsWith("#playground")) && !(tab.id === "tab-3d" && location.hash.startsWith("#3d-viewer"))) history.replaceState(null, "", { "tab-play": "#playground", "tab-live": "#live", "tab-3d": "#3d-viewer" }[tab.id] || "#docs");
     if (tab.id === "tab-play") initPlayground();
+    if (tab.id === "tab-3d") initViewer3D();
     if (tab.id === "tab-live") startLive(); else stopLive();
-    document.title = ({ "tab-play": "Playground", "tab-live": "How it works" }[tab.id] || "Documentation") + " · Skin API";
+    document.title = ({ "tab-play": "Playground", "tab-live": "How it works", "tab-3d": "3D Viewer" }[tab.id] || "Documentation") + " · Skin API";
   }
   tabs.forEach(t => t.addEventListener("click", () => selectTab(t)));
   $(".tabs").addEventListener("keydown", e => {
@@ -139,6 +150,8 @@
       selectTab($("#tab-play"), { hash: false });
     } else if (hash.startsWith("#live")) {
       selectTab($("#tab-live"), { hash: false });
+    } else if (hash.startsWith("#3d-viewer")) {
+      selectTab($("#tab-3d"), { hash: false });
     } else {
       selectTab($("#tab-docs"), { hash: false });
       if (hash.length > 1) $(CSS.escape ? "#" + CSS.escape(hash.slice(1)) : hash)?.scrollIntoView();
@@ -336,9 +349,25 @@
     for (const [p, d] of ROUTES) rl.append(h("div", { class: "route" }, h("span", { class: "verb", text: "GET" }), h("code", { text: p }), h("span", { text: d })));
 
     const rows = $("#param-rows");
-    for (const p of PARAMS) {
-      const applies = p.types[0] === "all" ? "all" : p.types.length === IMG.length ? "all images" : p.types.join(", ");
-      rows.append(h("tr", {}, h("td", {}, h("code", { text: p.name })), h("td", { text: p.vals }), h("td", { text: applies }), h("td", { text: p.doc })));
+    // Group parameters by applicability
+    const groups = [
+      { key: "all", label: "All types", params: PARAMS.filter(p => p.types[0] === "all") },
+      { key: "images", label: "Image types", params: PARAMS.filter(p => p.types[0] !== "all" && p.types.length === IMG.length) },
+      { key: "3diso", label: "3D + ISO types", params: PARAMS.filter(p => p.types[0] !== "all" && p.types.length !== IMG.length && p.types.some(t => ISO.includes(t))) },
+      { key: "drops", label: "Drops only", params: PARAMS.filter(p => p.types[0] !== "all" && p.types.length !== IMG.length && !p.types.some(t => ISO.includes(t)) && p.types.includes("drops")) },
+      { key: "other", label: "Other specific", params: PARAMS.filter(p => p.types[0] !== "all" && p.types.length !== IMG.length && !p.types.some(t => ISO.includes(t)) && !p.types.includes("drops")) },
+    ];
+    for (const g of groups) {
+      if (!g.params.length) continue;
+      rows.append(h("tr", { class: "param-group" },
+        h("td", { colspan: "4" },
+          h("span", { class: "badge", text: g.label }),
+          g.label
+        )));
+      for (const p of g.params) {
+        const applies = p.types[0] === "all" ? "all" : p.types.length === IMG.length ? "all images" : p.types.join(", ");
+        rows.append(h("tr", {}, h("td", {}, h("code", { text: p.name })), h("td", { text: p.vals }), h("td", { text: applies }), h("td", { text: p.doc })));
+      }
     }
 
     const eg = $("#example-grid");
@@ -409,12 +438,12 @@
       document.body.append(ta); ta.select(); document.execCommand("copy"); ta.remove();
     }
     const btn = flashEl.tagName === "BUTTON" ? flashEl : null;
-    if (btn) { const o = btn.textContent; btn.textContent = "Copied"; btn.setAttribute("aria-live", "polite"); setTimeout(() => btn.textContent = o, 1200); }
+    if (btn) { const o = btn.textContent; btn.textContent = "Copied"; btn.setAttribute("aria-live", "polite"); btn.classList.add("copied"); setTimeout(() => { btn.textContent = o; btn.classList.remove("copied"); }, 1500); }
   }
 
   /* ---------- playground ---------- */
-  const state = { type: "bust", user: PLAYER, priority: "", default404: false, p: {}, exName: "", exQuery: "" };
-  const typeSel = $("#f-type"), userIn = $("#f-user"), prioIn = $("#f-priority"), exNameIn = $("#f-ex-name"), exQueryIn = $("#f-ex-query"), dyn = $("#dyn");
+  const state = { type: "bust", user: PLAYER, priority: "", default404: false, p: {}, exceptions: "" };
+  const typeSel = $("#f-type"), userIn = $("#f-user"), prioIn = $("#f-priority"), exceptionsIn = $("#f-exceptions"), dyn = $("#dyn");
   const form = $("#form");
   const out = $("#out"), out3d = $("#out3d"), status = $("#status");
   let ctl = null, objUrl = null, seq = 0;
@@ -435,9 +464,16 @@
     }
     if (state.priority) q.priority = state.priority;
     if (state.default404) q.default = "404";
-    // Per-player exception: "@name.param=value" for each pair typed in the exception box.
-    if (NAME_RE.test(state.exName) && !state.exName.includes(".")) {
-      for (const [k, v] of new URLSearchParams(state.exQuery)) if (k && !k.startsWith("@")) q["@" + state.exName + "." + k] = v;
+    // Per-player exceptions from textarea: one @name.param=value per line
+    if (state.exceptions) {
+      for (const line of state.exceptions.split("\n")) {
+        const trimmed = line.trim();
+        if (!trimmed) continue;
+        const m = trimmed.match(/^@([^.]+)\.(.+)=(.+)$/);
+        if (m && NAME_RE.test(m[1])) {
+          q["@" + m[1] + "." + m[2]] = m[3];
+        }
+      }
     }
     return q;
   }
@@ -495,7 +531,7 @@
   function syncAll() {
     typeSel.value = state.type; userIn.value = state.user; prioIn.value = state.priority;
     form.elements.default404.checked = state.default404;
-    exNameIn.value = state.exName; exQueryIn.value = state.exQuery;
+    exceptionsIn.value = state.exceptions;
     renderControls(); update();
   }
 
@@ -576,13 +612,13 @@
     }
     state.priority = (sp.get("priority") || "").replace(/[^1-9]/g, "").slice(0, 9);
     state.default404 = sp.get("default") === "404";
-    state.exName = ""; state.exQuery = "";
-    const ex = new URLSearchParams();
+    // Parse exceptions from @name.param=value in hash
+    const exLines = [];
     for (const [k, v] of sp) {
       const m = k.match(/^@([^.]+)\.(.+)$/);
-      if (m && (!state.exName || state.exName === m[1])) { state.exName = m[1]; ex.append(m[2], v); }
+      if (m && NAME_RE.test(m[1])) { exLines.push(`@${m[1]}.${m[2]}=${v}`); }
     }
-    state.exQuery = ex.toString();
+    state.exceptions = exLines.join("\n");
     return true;
   }
 
@@ -594,16 +630,35 @@
     typeSel.addEventListener("change", () => { state.type = typeSel.value; state.p = {}; renderControls(); update(); });
     userIn.addEventListener("input", () => { state.user = userIn.value.trim(); update(); });
     prioIn.addEventListener("input", () => { prioIn.value = prioIn.value.replace(/[^1-9]/g, ""); state.priority = prioIn.value; update(); });
-    exNameIn.addEventListener("input", () => { state.exName = exNameIn.value.trim().replace(/^@/, ""); update(); });
-    exQueryIn.addEventListener("input", () => { state.exQuery = exQueryIn.value.trim().replace(/^\?/, ""); update(); });
+    exceptionsIn.addEventListener("input", () => { state.exceptions = exceptionsIn.value; update(); });
     form.elements.default404.addEventListener("change", e => { state.default404 = e.target.checked; update(); });
     $("#reset").addEventListener("click", () => {
-      Object.assign(state, { type: "bust", user: player, priority: "", default404: false, p: {}, exName: "", exQuery: "" });
+      Object.assign(state, { type: "bust", user: player, priority: "", default404: false, p: {}, exceptions: "" });
       syncAll();
     });
     form.addEventListener("submit", e => e.preventDefault());
     $$("[data-copy-target]").forEach(b => b.addEventListener("click", () => copy($("#" + b.dataset.copyTarget).textContent, b)));
     syncAll();
+  }
+
+  function initViewer3D() {
+    if (viewer3dReady) return;
+    viewer3dReady = true;
+    const userIn = $("#v3d-user");
+    const embedCode = $("#v3d-embed-code code");
+    function updateEmbed() {
+      const u = userIn.value.trim() || player;
+      const url = `${shownBase()}/3d/${encodeURIComponent(u)}?animation=walk`;
+      embedCode.textContent = `<iframe src="${url}" width="320" height="420" loading="lazy"></iframe>`;
+    }
+    userIn.addEventListener("input", updateEmbed);
+    $("#v3d-load").addEventListener("click", () => {
+      const u = userIn.value.trim() || player;
+      const box = $("#v3d-preview");
+      box.replaceChildren(h("iframe", { title: `3D viewer for ${u}`, src: `${apiBase()}/3d/${encodeURIComponent(u)}?animation=walk` }));
+    });
+    updateEmbed();
+    $$("#panel-3d [data-copy-target]").forEach(b => b.addEventListener("click", () => copy($("#" + b.dataset.copyTarget).textContent, b)));
   }
 
   async function loadSources() {

@@ -27,6 +27,7 @@
     <label class="base">
       <span>API base URL</span>
       <input id="base" type="url" inputmode="url" spellcheck="false" autocomplete="off" placeholder="same origin">
+      <button type="button" class="btn small" id="base-reset" aria-label="Reset to default (same origin)" title="Reset to same origin">↺</button>
     </label>
   </div>
 
@@ -35,6 +36,7 @@
       <button role="tab" id="tab-docs" aria-controls="panel-docs" aria-selected="true" tabindex="0">Documentation</button>
       <button role="tab" id="tab-live" aria-controls="panel-live" aria-selected="false" tabindex="-1">How it works (live)</button>
       <button role="tab" id="tab-play" aria-controls="panel-play" aria-selected="false" tabindex="-1">Playground</button>
+      <button role="tab" id="tab-3d" aria-controls="panel-3d" aria-selected="false" tabindex="-1">3D Viewer</button>
     </div>
   </div>
 </header>
@@ -157,6 +159,26 @@
     </div>
   </section>
 
+  <!-- ============ 3D VIEWER ============ -->
+  <section id="panel-3d" role="tabpanel" aria-labelledby="tab-3d" tabindex="0" hidden>
+    <div class="viewer3d">
+      <h1>3D Skin Viewer</h1>
+      <p class="lead">Embed an interactive, draggable 3D viewer with an iframe. The viewer loads only when you ask.</p>
+      <div class="field">
+        <label for="v3d-user">Player</label>
+        <input id="v3d-user" value="MegalodonUwU" maxlength="36" spellcheck="false" autocomplete="off">
+      </div>
+      <div class="field">
+        <label for="v3d-embed">Embed code</label>
+        <pre class="code" id="v3d-embed-code"><code></code></pre>
+        <button type="button" class="btn small" data-copy-target="v3d-embed-code">Copy</button>
+      </div>
+      <div class="viewer-card" id="v3d-preview">
+        <button type="button" class="btn" id="v3d-load">Load 3D preview</button>
+      </div>
+    </div>
+  </section>
+
   <!-- ============ HOW IT WORKS (LIVE) ============ -->
   <section id="panel-live" role="tabpanel" aria-labelledby="tab-live" tabindex="0" hidden>
     <div class="live">
@@ -253,10 +275,9 @@
           <small>1 Mojang · 2 Ely.by · 3 TLauncher · 4 SKMedix · 5 Drasl · 6 Blessing Skin · 7 LittleSkin · 8 and 9 extra servers</small>
         </div>
         <div class="field">
-          <label for="f-ex-name">Exception for player</label>
-          <input id="f-ex-name" name="exName" placeholder="player name, e.g. Notch" maxlength="36" spellcheck="false">
-          <input id="f-ex-query" name="exQuery" placeholder="settings, e.g. scale=2&amp;view=back" spellcheck="false" aria-label="Exception settings">
-          <small>Adds <code>@name.param=value</code> to the URL. It replaces the settings above only when the Player field matches that name; set both to the same name to see it apply.</small>
+          <label for="f-exceptions">Exceptions (one per line)</label>
+          <textarea id="f-exceptions" name="exceptions" rows="3" spellcheck="false" placeholder="@Notch.scale=2&#10;@jeb_.priority=32&#10;@Player.type=body"></textarea>
+          <small>Write one exception per line as <code>@name.param=value</code>. For the player <code>name</code> (any case) it replaces that param; for everyone else it's ignored. Use <code>@name.type=body</code> to swap the image type for that player.</small>
         </div>
         <label class="check"><input type="checkbox" name="default404"> Return 404 for unknown players</label>
         <button type="button" class="btn ghost" id="reset">Reset</button>

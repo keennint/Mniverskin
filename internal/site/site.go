@@ -24,11 +24,12 @@ type asset struct {
 var assets = map[string]*asset{}
 
 var types = map[string]string{
-	"index.html":           "text/html; charset=utf-8",
-	"styles.css":           "text/css; charset=utf-8",
-	"script.js":            "text/javascript; charset=utf-8",
-	"favicon.svg":          "image/svg+xml",
-	"skinview3d.bundle.js": "text/javascript; charset=utf-8",
+	"index.html":            "text/html; charset=utf-8",
+	"styles.css":            "text/css; charset=utf-8",
+	"script.js":             "text/javascript; charset=utf-8",
+	"favicon.svg":           "image/svg+xml",
+	"skinview3d.bundle.js":  "text/javascript; charset=utf-8",
+	"Oxanium-VF.woff2":      "font/woff2",
 }
 
 func init() {
