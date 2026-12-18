@@ -12,8 +12,9 @@ import (
 )
 
 // Get must retry ONLY >=500 (plus transport errors): 429, auth failures and 3xx answer
-// at once. Do records the breaker per mapped class without retrying. Attempts are
-// counted so a refactor cannot silently change how often an upstream is asked.
+// at once. Do records the breaker per mapped class without retrying. Attempts and the
+// breaker's fails counter are asserted so a refactor cannot silently change how often
+// an upstream is asked or what counts as an outage (not-found must not trip the circuit).
 func TestGetAttemptsPerStatus(t *testing.T) {
 	cases := []struct {
 		code    int
@@ -54,13 +55,14 @@ func TestGetAttemptsPerStatus(t *testing.T) {
 
 func TestDoMapsStatusAndRecords(t *testing.T) {
 	cases := []struct {
-		code    int
-		wantErr error
+		code      int
+		wantErr   error
+		wantFails int
 	}{
-		{200, nil},
-		{404, skin.ErrNotFound},
-		{429, skin.ErrUnavailable},
-		{500, skin.ErrUnavailable},
+		{200, nil, 0},
+		{404, skin.ErrNotFound, 0},
+		{429, skin.ErrUnavailable, 1},
+		{500, skin.ErrUnavailable, 1},
 	}
 	for _, tc := range cases {
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -76,6 +78,9 @@ func TestDoMapsStatusAndRecords(t *testing.T) {
 			}
 		} else if !errors.Is(err, tc.wantErr) {
 			t.Fatalf("status %d: got %v, want %v", tc.code, err, tc.wantErr)
+		}
+		if c.fails != tc.wantFails {
+			t.Fatalf("status %d: breaker fails=%d, want %d (not-found must not count as outage)", tc.code, c.fails, tc.wantFails)
 		}
 	}
 }

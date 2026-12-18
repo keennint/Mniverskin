@@ -225,11 +225,7 @@ func (c *Client) Do(req *http.Request, limit int64) ([]byte, error) {
 	defer resp.Body.Close()
 	err, recordOk := c.mapStatus(resp.StatusCode)
 	if err != nil {
-		if recordOk {
-			c.record(true)
-		} else {
-			c.record(false)
-		}
+		c.record(recordOk)
 		return nil, err
 	}
 	c.record(true)
