@@ -20,7 +20,7 @@ HTTP layer: routing, request validation, per-player URL exceptions, skin-type di
 - `extra.go`: `capeForRender` (decoded cape for iso 3D renders: nil on `cape=0`/no cape/lookup or decode failure → skin-only; called from `serveImage` for `CapeAware` renderers on cache misses), `capeRequest`/`serveCape`/`serveCapeFront` (crops 10×16 face at (1,1) on 64-wide cape grid, Nearest-scale to size, cached 5min), `providersStatus` (`GET /providers` JSON: name, priority ID, default position, cape/uuid capability, metrics snapshot), `metricsText` (`GET /metrics` delegates `metrics.Write`).
 - `scheduler.go`: semaphore of `RenderConcurrency`, bounded queue `RenderMaxQueue` (overflow `errBusy` → 503 `Retry-After: 1`), inflight map coalesces identical render keys, panic recovery, context cancellation.
 - `trace.go`: `GET /trace/{player}` limited to `TraceConcurrency` concurrent traces (env `TRACE_CONCURRENCY`, default 4, min 1; unset values clamped to 4 in `api.New`), 15s timeout, `no-store`, calls `svc.Trace` (cache bypass, no store), optionally times every Renderer via `timeRenders`.
-- `applyPlayerParams`: scans `@name.param=value` query keys; drops them for all players, and for a case-insensitive player match copies value onto plain `param`. Applied before cache keys are built.
+- `applyPlayerParams`: scans `@name.param=value` query keys (plus `@Name{k=v,...}` brace carriers, which are expanded and removed); drops them for all players, and for a case-insensitive player match copies value onto plain `param`. Applied before cache keys are built.
 
 ## Flow
 

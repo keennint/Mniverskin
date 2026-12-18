@@ -64,9 +64,15 @@ func TestApplyBraceBlocks(t *testing.T) {
 			want:   map[string]string{},
 		},
 		{
-			name:   "multi-byte runes within 36-run limit (24 accented chars = 72 bytes, < 36 runes)",
+			name:   "multi-byte runes within the 36-rune limit",
 			query:  "@Jöörg{size=64}", // 5 runes, 7 bytes
 			player: "jöörg",
+			want:   map[string]string{"size": "64"},
+		},
+		{
+			name:   "name over 64 bytes still matches (33 Cyrillic runes = 66 bytes)",
+			query:  "@ааааааааааааааааааааааааааааааааа{size=64}",
+			player: "ааааааааааааааааааааааааааааааааа",
 			want:   map[string]string{"size": "64"},
 		},
 	} {

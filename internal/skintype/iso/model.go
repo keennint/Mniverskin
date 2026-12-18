@@ -11,8 +11,9 @@ const (
 // capeBox is the cape mesh: the box atlas for a 10x16x1 cape texture (origin 0,0),
 // with the two big faces swapped so the decorated outside — region (1,1) — faces -z,
 // away from the body, like skinview3d's cape model (+z inside, -z outside).
-func capeBox() *geometry {
-	g := buildBox(f3{10, 16, 1}, f2{0, 0}, f3{10, 16, 1}, 1)
+// keep crops the height and UV region to the top fraction, like every other part.
+func capeBox(keep float64) *geometry {
+	g := buildBox(f3{10, 16 * keep, 1}, f2{0, 0}, f3{10, 16, 1}, keep)
 	for j := 0; j < 8; j++ { // face 0 (+z) and face 1 (-z) hold 8 uv floats each
 		g.uv[j], g.uv[8+j] = g.uv[8+j], g.uv[j]
 	}
@@ -20,19 +21,18 @@ func capeBox() *geometry {
 }
 
 // capePart hangs the cape just off the torso's back face so the two never z-fight,
-// its top matching the torso's top. Bust-shaped torsos (isobust, 3dpfp) crop it like every other part.
+// its top matching the torso's top (y=24 for the iso modes; bigHead centers the full-height
+// cape on its torso instead). Only isobust crops it, like its torso.
 func capePart(m mode) part {
 	keep := 1.0
-	if m == isoBust || m == bigHead {
+	if m == isoBust {
 		keep = 0.5
 	}
-	// bigHead (3dpfp) torso center at y=9.5, height 7; iso torso center at y=18 (body) or 21 (bust), height 12/6.
-	// Cape is 16 tall; center it at the torso's vertical center.
 	y := 9.5
 	if m != bigHead {
 		y = 24 - 16*keep/2
 	}
-	return part{g: capeBox(), m: translate(0, y, -2.6), mask: false}
+	return part{g: capeBox(keep), m: translate(0, y, -2.6), mask: false}
 }
 
 type mode int

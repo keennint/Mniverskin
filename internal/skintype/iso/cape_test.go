@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"image"
 	"image/color"
+	"math"
 	"net/url"
 	"testing"
 
@@ -29,6 +30,34 @@ func headKind() kind { return kind{"isohead", 256, head, isoAzim, isoElev} }
 func pfpKind() kind  { return kind{"3dpfp", 256, bigHead, camAzim, camElev} }
 func backView() skintype.Params {
 	return skintype.Params{Q: url.Values{"yaw": {"180"}}} // camera behind: the cape fills the view
+}
+
+// The cape box must crop its height and UV region to keep, like every other part:
+// isobust gets the top half (spans y 16..24, top at the shoulders), isobody and
+// 3dpfp (bigHead) keep the full 16-tall cape.
+func TestCapeBoxCropsOnKeep(t *testing.T) {
+	height := func(g *geometry) float64 {
+		lo, hi := g.pos[1], g.pos[1]
+		for i := 4; i < len(g.pos); i += 3 {
+			lo, hi = math.Min(lo, g.pos[i]), math.Max(hi, g.pos[i])
+		}
+		return hi - lo
+	}
+	for _, tc := range []struct {
+		name string
+		g    *geometry
+		want float64
+	}{
+		{"capeBox keep=1", capeBox(1), 16},
+		{"capeBox keep=0.5", capeBox(0.5), 8},
+		{"isobust", capePart(isoBust).g, 8},
+		{"isobody", capePart(isoBody).g, 16},
+		{"3dpfp", capePart(bigHead).g, 16},
+	} {
+		if h := height(tc.g); h != tc.want {
+			t.Fatalf("%s: cape box height %v, want %v", tc.name, h, tc.want)
+		}
+	}
 }
 
 func TestCapeRendersAndRemoves(t *testing.T) {
