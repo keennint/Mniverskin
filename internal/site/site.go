@@ -75,10 +75,11 @@ func Serve(w http.ResponseWriter, r *http.Request, name string) {
 var originRe = regexp.MustCompile(`^[A-Za-z0-9.\-:]+$`)
 
 // ServeIndex serves index.html with absolute social-preview URLs filled in from the request host.
-func ServeIndex(w http.ResponseWriter, r *http.Request) {
+// X-Forwarded-Proto is honoured only when trustProxy is set.
+func ServeIndex(w http.ResponseWriter, r *http.Request, trustProxy bool) {
 	a := assets["index.html"]
 	scheme := "http"
-	if r.Header.Get("X-Forwarded-Proto") == "https" || r.TLS != nil {
+	if (trustProxy && r.Header.Get("X-Forwarded-Proto") == "https") || r.TLS != nil {
 		scheme = "https"
 	}
 	host := r.Host

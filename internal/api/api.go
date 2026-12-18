@@ -67,7 +67,7 @@ func New(cfg config.Config, svc *service.Service) http.Handler {
 	} else {
 		m.HandleFunc("GET /{$}", func(w http.ResponseWriter, r *http.Request) {
 			if site.WantsHTML(r) {
-				site.ServeIndex(w, r)
+				site.ServeIndex(w, r, cfg.TrustProxy)
 				return
 			}
 			s.index(w, r)
