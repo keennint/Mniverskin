@@ -104,3 +104,12 @@ Status: /providers (provider.All + metrics.Providers), /metrics (metrics.Write),
 | Config/env vars | `internal/config/config.go`, `README.md` |
 | Docs/playground UI/API metadata | `internal/site/static/script.js`, `index.html` |
 | Tests | `*_test.go` alongside packages (race/SWR/HD/provider tests, `internal/bench/`) |
+
+## Cloned Dependency Source
+
+Read-only reference clones of upstream projects live in `.slim/clonedeps/repos/` (gitignored; tracked in `.slim/clonedeps.json`):
+
+- [bs-community/skinview3d](https://github.com/bs-community/skinview3d) @ v3.4.2 — TypeScript source of the vendored `internal/site/static/skinview3d.bundle.js`; read `src/` for the SkinViewer/animation API the `/3d` page drives.
+- [tinybrickboy/mcskin-api](https://github.com/tinybrickboy/mcskin-api) @ main — credited origin of the `iso` rasterizer and `pfp` style (MIT); use `internal/render/` for pixel-output diffs.
+
+Never edit or commit from these clones; this repo's golden tests are ground truth.

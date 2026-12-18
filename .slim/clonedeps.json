@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-18T12:31:13Z",
+  "dependencies": [
+    {
+      "name": "skinview3d",
+      "resolvedVersion": "v3.4.2",
+      "repoUrl": "https://github.com/bs-community/skinview3d",
+      "ref": "v3.4.2",
+      "path": ".slim/clonedeps/repos/bs-community__skinview3d",
+      "packagePath": ".",
+      "reason": "TypeScript source of the vendored internal/site/static/skinview3d.bundle.js (verified byte-identical to the v3.4.2 build modulo sourcemap footer); readable spec of the SkinViewer/animation API used by internal/skintype/viewer/viewer.go."
+    },
+    {
+      "name": "mcskin-api",
+      "resolvedVersion": "69afda952fe677ba9e6194d6217dbaf2dd10c746",
+      "repoUrl": "https://github.com/tinybrickboy/mcskin-api",
+      "ref": "main",
+      "path": ".slim/clonedeps/repos/tinybrickboy__mcskin-api",
+      "packagePath": "internal/render",
+      "reason": "Credited port origin (README Credits) of internal/skintype/iso/raster.go (tiny3d) and the pfp style; line-by-line reference when pixel output diverges. Only internal/render/ is relevant; this repo's golden tests win on conflict."
+    }
+  ]
+}
