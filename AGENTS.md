@@ -85,6 +85,13 @@ Status: /providers (provider.All + metrics.Providers), /metrics (metrics.Write),
 - **Security:** TLauncher texture URLs are validated (https, no private/local IPs, dial-time IP check, redirect revalidation); Yggdrasil/Blessing clients restrict texture hosts; Blessing CSL hashes must be hex; usernames validated by `usernameRe` + max 36 runes.
 - **Metrics/test isolation:** global metrics state; `metrics.Reset()` used by tests. `go test -race ./...` is the expected validation.
 
+## Agent Ops Rules
+
+- **Rescuing stuck subagents:** cancel the session → `git status`/`diff` to capture partial work → re-dispatch with the same brief plus "a previous attempt left these changes in the tree; keep what's correct, finish the rest" → validate before reconciling. Never rerun a brief from scratch when a usable partial diff exists.
+- **Claims are claims:** council/review/agent findings are hypotheses, not evidence — re-verify each HIGH item against the actual source before dispatching fixes (one-line verdict: real / false / already-handled). Several "HIGH bug" lists have proven false on inspection.
+- **Process safety:** when killing a local dev server use a bracket trick (`pkill -f "[s]kinapi"`) and keep the plain pattern string out of that same command — otherwise pkill matches the shell's own command line and kills the shell.
+- **Pushing:** use `scripts/push-safe.sh` — dirty-tree guard, fetch, rebase onto `origin/main`, `go test -race ./...`, one-shot token push (never persisted in config).
+
 ## Where to Look First
 
 | Task | Start here |
