@@ -24,6 +24,7 @@ type Config struct {
 	LogJSON            bool
 	DisableSite        bool   // DISABLE_SITE=true serves only the API: no docs page, no /trace or /timings
 	MetricsToken       string // METRICS_TOKEN: upstream error details on /providers and /trace are visible only with this token
+	TraceConcurrency   int    // TRACE_CONCURRENCY: max concurrent trace renders (default 4)
 }
 
 func Load() Config {
@@ -42,6 +43,7 @@ func Load() Config {
 		LogJSON:            env("LOG_FORMAT", "text") == "json",
 		DisableSite:        isTrue(env("DISABLE_SITE", "false")),
 		MetricsToken:       os.Getenv("METRICS_TOKEN"),
+		TraceConcurrency:   max(1, envInt("TRACE_CONCURRENCY", 4)),
 	}
 	// Servers from EXTRA_BLESSING_SITES register as extra1/extra2 (provider/extrasites);
 	// count only the URLs that actually register there, numbered over the valid ones.

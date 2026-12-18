@@ -47,17 +47,24 @@ type rendered struct {
 }
 
 type Server struct {
-	cfg     config.Config
-	svc     *service.Service
-	renders *cache.Cache[rendered]
-	sched   *scheduler
+	cfg        config.Config
+	svc        *service.Service
+	renders    *cache.Cache[rendered]
+	sched      *scheduler
+	traceSlots chan struct{}
 }
 
 func New(cfg config.Config, svc *service.Service) http.Handler {
+	slots := cfg.TraceConcurrency
+	if slots < 1 {
+		slots = 4 // unset in a hand-built Config; matches the TRACE_CONCURRENCY default
+	}
 	s := &Server{
-		cfg: cfg, svc: svc,
-		renders: cache.New(64<<20, func(r rendered) int64 { return int64(len(r.png)) }),
-		sched:   newScheduler(cfg.RenderConcurrency, cfg.RenderMaxQueue),
+		cfg:        cfg,
+		svc:        svc,
+		renders:    cache.New(64<<20, func(r rendered) int64 { return int64(len(r.png)) }),
+		sched:      newScheduler(cfg.RenderConcurrency, cfg.RenderMaxQueue),
+		traceSlots: make(chan struct{}, slots),
 	}
 	m := http.NewServeMux()
 	// The 3D viewer page (/3d/{player}) is an API feature and loads this bundle, so it is always served.

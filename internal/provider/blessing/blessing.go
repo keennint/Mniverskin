@@ -52,7 +52,7 @@ func (s *Site) Fetch(ctx context.Context, player string) (*skin.Skin, error) {
 		return nil, skin.ErrNotFound
 	}
 	sk, err := s.fetchCSL(ctx, player)
-	if err == nil || !isNotFound(err) {
+	if err == nil || err != skin.ErrNotFound {
 		return sk, err
 	}
 	return s.ygg.Fetch(ctx, player)
@@ -78,7 +78,7 @@ func (s *Site) FetchCape(ctx context.Context, player string) ([]byte, error) {
 		return nil, skin.ErrNotFound
 	}
 	b, err := s.api.GetBytes(ctx, s.root+"/csl/"+url.PathEscape(player)+".json", 1<<16)
-	if err != nil && !isNotFound(err) {
+	if err != nil && err != skin.ErrNotFound {
 		return nil, err
 	}
 	if err == nil {
@@ -91,8 +91,6 @@ func (s *Site) FetchCape(ctx context.Context, player string) ([]byte, error) {
 	}
 	return s.ygg.FetchCape(ctx, player)
 }
-
-func isNotFound(err error) bool { return err == skin.ErrNotFound }
 
 func (s *Site) fetchCSL(ctx context.Context, player string) (*skin.Skin, error) {
 	b, err := s.api.GetBytes(ctx, s.root+"/csl/"+url.PathEscape(player)+".json", 1<<16)

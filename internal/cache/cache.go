@@ -56,21 +56,12 @@ func (c *Cache[V]) shardFor(key string) *shard[V] {
 }
 
 func (c *Cache[V]) Get(key string) (V, bool) {
-	s := c.shardFor(key)
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if el, ok := s.items[key]; ok {
-		e := el.Value.(*entry[V])
-		if time.Now().Before(e.exp) {
-			s.order.MoveToBack(el)
-			return e.val, true
-		}
-		if !time.Now().Before(e.exp.Add(c.grace)) {
-			s.remove(el)
-		}
+	v, fresh, _ := c.GetStale(key)
+	if !fresh {
+		var zero V
+		return zero, false
 	}
-	var zero V
-	return zero, false
+	return v, true
 }
 
 // Expiry reports when key stops being fresh, without touching its recency.

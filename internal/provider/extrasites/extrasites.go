@@ -16,15 +16,13 @@ import (
 )
 
 func init() {
-	var sites []string
-	for _, s := range strings.Split(os.Getenv("EXTRA_BLESSING_SITES"), ",") {
-		if s = strings.TrimSpace(s); s != "" {
-			sites = append(sites, s)
-		}
-	}
-	// Number over valid sites only, matching how config counts them for extraN.
+	// n counts only sites blessing.New accepts, matching how config counts them for extraN.
 	n := 0
-	for _, s := range sites {
+	for _, s := range strings.Split(os.Getenv("EXTRA_BLESSING_SITES"), ",") {
+		s = strings.TrimSpace(s)
+		if s == "" {
+			continue
+		}
 		if n == 2 {
 			break
 		}

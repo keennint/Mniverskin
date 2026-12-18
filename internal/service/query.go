@@ -104,7 +104,7 @@ func race[T any](ctx context.Context, s *Service, order []provider.Provider, fan
 		if r.err == nil {
 			return r.val, i, unavailable
 		}
-		if r.err != nil && !errors.Is(r.err, skin.ErrNotFound) && !errors.Is(r.err, errSkip) {
+		if !errors.Is(r.err, skin.ErrNotFound) && !errors.Is(r.err, errSkip) {
 			unavailable = true
 		}
 	}

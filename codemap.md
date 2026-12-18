@@ -11,7 +11,7 @@ Self-hosted Minecraft skin rendering API in Go (`module skinapi`, Go 1.23). Reso
 | `README.md` | User documentation: endpoints, query parameters, env config, deployment, extension recipes. |
 | `go.mod` / `go.sum` | Module `skinapi`; deps `golang.org/x/image`, `github.com/klauspost/compress`. |
 | `Dockerfile` | Multi-stage build → distroless non-root image; builds `./cmd/skinapi`, sets `PORT=8080`, `CACHE_DIR=/data/cache`. |
-| `docker-compose.yml` | Local run mapping env vars (`PROVIDERS`, `DRASL_URL`, `CACHE_DIR`, `EXTRA_BLESSING_SITES`, `DISABLE_SITE`, `RATE_LIMIT_PER_MINUTE`) and `/data` volume. |
+| `docker-compose.yml` | Local run mapping env vars (`PROVIDERS`, `DRASL_URL`, `CACHE_DIR`, `EXTRA_BLESSING_SITES`, `DISABLE_SITE`, `RATE_LIMIT_PER_MINUTE`, `METRICS_TOKEN`) and `/data` volume. |
 | `.github/workflows/run-task.yml` | CI worker workflow triggered by `repository_dispatch`; clones target repo, runs supplied test/bench commands, posts results. Not part of the Go build. |
 | `LICENSE` | MIT. |
 | `.slim/codemap.json` | Codemap change-detection state (file hashes, include/exclude patterns). Not runtime code. |

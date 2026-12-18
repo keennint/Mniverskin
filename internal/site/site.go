@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"net/http"
 	"regexp"
+	"strconv"
 	"strings"
 )
 
@@ -24,12 +25,12 @@ type asset struct {
 var assets = map[string]*asset{}
 
 var types = map[string]string{
-	"index.html":            "text/html; charset=utf-8",
-	"styles.css":            "text/css; charset=utf-8",
-	"script.js":             "text/javascript; charset=utf-8",
-	"favicon.svg":           "image/svg+xml",
-	"skinview3d.bundle.js":  "text/javascript; charset=utf-8",
-	"Oxanium-VF.woff2":      "font/woff2",
+	"index.html":           "text/html; charset=utf-8",
+	"styles.css":           "text/css; charset=utf-8",
+	"script.js":            "text/javascript; charset=utf-8",
+	"favicon.svg":          "image/svg+xml",
+	"skinview3d.bundle.js": "text/javascript; charset=utf-8",
+	"Oxanium-VF.woff2":     "font/woff2",
 }
 
 func init() {
@@ -118,21 +119,8 @@ func write(w http.ResponseWriter, r *http.Request, ctype, etag string, raw, gz [
 		h.Set("Content-Encoding", "gzip")
 		body = gz
 	}
-	h.Set("Content-Length", itoa(len(body)))
+	h.Set("Content-Length", strconv.Itoa(len(body)))
 	if r.Method != http.MethodHead {
 		w.Write(body)
 	}
-}
-
-func itoa(n int) string {
-	if n == 0 {
-		return "0"
-	}
-	var b [20]byte
-	i := len(b)
-	for ; n > 0; n /= 10 {
-		i--
-		b[i] = byte('0' + n%10)
-	}
-	return string(b[i:])
 }

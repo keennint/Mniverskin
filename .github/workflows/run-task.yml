@@ -69,7 +69,7 @@ jobs:
               names = re.findall(r"^FAILED (\S+)", test, re.M)
               # go test
               gof = re.findall(r"^\s*--- FAIL: (\S+)", test, re.M)
-              gop = len(re.findall(r"^\s*--- PASS: ", test, re.M)) + len(re.findall(r"^ok\s", test, re.M)) * 0
+              gop = len(re.findall(r"^\s*--- PASS: ", test, re.M))
               if gof or gop:
                   names += gof; f = max(f, len(gof)); p = max(p, gop)
               # jest/mocha-ish
