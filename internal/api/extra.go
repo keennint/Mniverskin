@@ -171,7 +171,9 @@ func accessLog(cfgTrust bool, next http.Handler) http.Handler {
 		sw := &statusWriter{ResponseWriter: w, status: http.StatusOK}
 		next.ServeHTTP(sw, r)
 		query := r.URL.RawQuery
-		if strings.Contains(query, "token=") { // METRICS_TOKEN: log the scrubbed query, never the raw one
+		// METRICS_TOKEN: log the scrubbed query, never the raw one. % joins the
+		// scrub path because an encoded key (to%6Ben=) still authenticates.
+		if strings.Contains(query, "token=") || strings.Contains(query, "%") {
 			q := r.URL.Query()
 			q.Del("token")
 			query = q.Encode()
