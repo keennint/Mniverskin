@@ -34,7 +34,7 @@ GET /{username}/{size}                    shorthand for avatar
 GET /3d/{username}                        interactive 3D viewer (?animation=walk|run|idle|wave|fly|crouch|none, rotate=false, bg=transparent|RRGGBB)
 GET /skin/{username}                      raw texture, X-Skin-Model: slim|classic
 GET /download/{username}                  raw texture as a file
-GET /cape/{username}                      raw cape texture (404 when none; 3D viewer shows it, ?cape=false hides it)
+GET /cape/{username}                      raw cape texture (404 when none; shown by default on 3D types, cape=0 hides it)
 GET /capefront/{username}[/{size}]        the outside of the cape as an image
 GET /trace/{username}                     runs one uncached lookup and returns what each source did and when (?priority=); used by the live docs tab
 GET /providers                            sources with priority digit, capabilities and recent health
@@ -53,7 +53,7 @@ Query parameters:
 - `yaw` (-360..360), `pitch` (-90..90): camera for 3dpfp and iso types.
 - `hat`, `jacket`, `sleeves`, `pants`, `lsleeve`, `rsleeve`, `lpants`, `rpants` (`0` hides): bust, body, pfp, 3D, mini, drops. `aa` (off, or 1-4): 3D, mini, drops.
 - `priority=213`: provider order by digit (1 Mojang, 2 Ely.by, 3 TLauncher, 4 SKMedix, 5 Drasl, 6 Blessing Skin, 7 LittleSkin); unlisted providers follow as fallbacks.
-- `@name.param=value`: per-player exception inside the URL, so one template can serve everyone: `/bust/{player}?scale=1&@Notch.scale=2&@jeb_.priority=32`. For that player (any case) it replaces the plain parameter; for others it is ignored. `@name.type=body` swaps the image type for that player (`/bust/{player}?@Notch.type=body`). It works for any parameter on images, 3D, capes and `/trace`, and must come after the `?` (an `@` in the path is an invalid username). The docs page has a section on it and the playground has an "Exception for player" field.
+- `@name.param=value`: per-player exception inside the URL, so one template can serve everyone: `/bust/{player}?scale=1&@Notch.scale=2&@jeb_.priority=32`. For that player (any case) it replaces the plain parameter; for others it is ignored. `@name.type=body` swaps the image type for that player (`/bust/{player}?@Notch.type=body`). It works for any parameter on images, 3D, capes and `/trace`, and must come after the `?` (an `@` in the path is an invalid username). The docs page has a section on it and the playground has an "Exception for player" field. Brace shorthand: `@Notch{type=bust,view=front,size=120}` sets several parameters for one player (comma-separated); blocks concatenate — `?@Notch{type=bust}@jeb_{type=drops,size=82}`.
 - `default=404`: 404 for unknown players instead of the bundled Steve skin.
 
 HD skins (128x128, 256x256, ... up to 512x512, as served by LittleSkin and Blessing Skin) are rendered at full detail by avatar, bust, body and the 3D/iso types; pfp, mini and drops are pixel-art styles and sample them down to 64x64. `skin` and `download` return the original texture.

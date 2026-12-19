@@ -310,6 +310,15 @@ func (s *Server) serveImage(w http.ResponseWriter, r *http.Request, rd skintype.
 	}
 	lookup := time.Since(lookupStart)
 
+	// Iso 3D types can draw the player's cape; nil (cape=0, none, or lookup failure) keeps the skin-only render.
+	if ca, ok := rd.(skintype.CapeAware); ok {
+		if cape := s.capeForRender(r, player, priority); cape != nil {
+			if rf, err := ca.PrepareCape(skintype.Params{Q: q}, cape); err == nil {
+				render = rf
+			}
+		}
+	}
+
 	var drawn time.Duration
 	queueStart := time.Now()
 	data, err := s.sched.run(r.Context(), key, func() ([]byte, error) {
@@ -462,7 +471,9 @@ func renderPNG(rd skintype.Renderer, render skintype.RenderFunc, sk *skin.Skin, 
 	return buf.Bytes(), nil
 }
 
-// applyPlayerParams handles per-player exceptions written in the URL itself: "@name.param=value".
+// applyPlayerParams handles per-player exceptions written in the URL itself: "@name.param=value"
+// and brace blocks "@Name{k=v,k=v}" (comma-separated; blocks may be concatenated, e.g.
+// "@Notch{type=bust,view=front,size=120}@jeb_{type=drops,size=82}" as bare query keys).
 // One URL template can carry the default settings plus exceptions, e.g.
 //
 //	/bust/{player}?scale=1&@Notch.scale=2&@jeb_.priority=32
@@ -471,7 +482,7 @@ func renderPNG(rd skintype.Renderer, render skintype.RenderFunc, sk *skin.Skin, 
 // else it is dropped. It runs before the cache key is built, so the key holds the effective settings.
 func (s *Server) applyPlayerParams(r *http.Request, player string) {
 	q := r.URL.Query()
-	changed := false
+	changed := applyBraceBlocks(q, player)
 	for k, v := range q {
 		if !strings.HasPrefix(k, "@") {
 			continue
@@ -486,4 +497,45 @@ func (s *Server) applyPlayerParams(r *http.Request, player string) {
 	if changed {
 		r.URL.RawQuery = q.Encode()
 	}
+}
+
+// blockRe matches one brace block "@Name{body}" (no nested braces). Bodies are comma-separated k=v pairs.
+// The name mirrors the dot syntax: any text except braces, capped at 36 runes like the API's name limit.
+// The regex allows more bytes (to accommodate multi-byte runes); rune count is enforced in applyBraceBlocks.
+var blockRe = regexp.MustCompile(`@([^{}]{1,144})\{([^{}]*)\}`)
+
+// applyBraceBlocks expands brace blocks written as bare query keys: pairs land on the query only for
+// the matching player (case-insensitive), and every block key is removed either way. It reports
+// whether the query changed.
+func applyBraceBlocks(q url.Values, player string) bool {
+	changed := false
+	for k, vs := range q {
+		if !strings.Contains(k, "{") {
+			continue
+		}
+		changed = true
+		delete(q, k)
+		// url.ParseQuery cut the block at its first "=", e.g. key "@Notch{type" value "bust,...";
+		// rejoining restores the full decoded block (and multiple "&"-separated blocks arrive as
+		// separate carriers).
+		full := k
+		if len(vs) > 0 {
+			full = k + "=" + vs[0]
+		}
+		for _, m := range blockRe.FindAllStringSubmatch(full, -1) {
+			if utf8.RuneCountInString(m[1]) > 36 {
+				continue
+			}
+			if !strings.EqualFold(m[1], player) {
+				continue
+			}
+			for _, pair := range strings.Split(m[2], ",") {
+				name, val, ok := strings.Cut(pair, "=")
+				if ok && name != "" {
+					q[name] = []string{val}
+				}
+			}
+		}
+	}
+	return changed
 }

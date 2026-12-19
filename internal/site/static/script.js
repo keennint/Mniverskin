@@ -3,6 +3,17 @@
 (() => {
   const PLAYER = "MegalodonUwU"; // default preview player
   const NAME_RE = /^[\p{L}\p{N}\-_.!$%^&*()\[\]:;]{1,36}$/u; // letters of any script, as the API accepts
+
+  // One or more concatenated brace blocks as the API accepts them: @Name{k=v,...}@Other{...}.
+  function braceBlocks(s) {
+    let rest = s;
+    while (rest) {
+      const m = rest.match(/^@([^{}]+)\{[^{}]*\}/);
+      if (!m || !NAME_RE.test(m[1])) return false;
+      rest = rest.slice(m[0].length);
+    }
+    return s !== "";
+  }
   let player = PLAYER;
   const DEFAULT_BASE = ""; // "" = same origin as this page. Override with ?api=https://host or the header field.
 
@@ -25,6 +36,9 @@
   const AAABLE = [...ISO, "mini", "drops"];
   const LAYERED = [...AAABLE, "bust", "body", "pfp"];
   const LAYERS = ["hat", "jacket", "sleeves", "pants", "lsleeve", "rsleeve", "lpants", "rpants"];
+  // Types whose "Hide layers" group carries a cape toggle: the iso 3D renders with a
+  // torso (3dpfp/isobust/isobody) plus the interactive 3d viewer.
+  const CAPE_TYPES = ["3dpfp", "isobust", "isobody", "3d"];
 
   const PARAMS = [
     { name: "size", kind: "num", min: 8, max: 512, types: IMG, vals: "8 to 512", doc: "Output size in pixels (also accepted as a path segment)." },
@@ -36,18 +50,17 @@
     { name: "mirror", kind: "sel", opts: ["left", "right"], types: BODYLIKE, vals: "left, right", doc: "Mirror the figure." },
     { name: "yaw", kind: "num", min: -360, max: 360, types: ISO, vals: "-360 to 360", doc: "Camera rotation around the figure." },
     { name: "pitch", kind: "num", min: -90, max: 90, types: ISO, vals: "-90 to 90", doc: "Camera tilt." },
-    { name: "layers", kind: "layers", types: LAYERED, vals: LAYERS.join(", "), doc: "Set to 0 to hide that skin layer." },
+    { name: "layers", kind: "layers", types: LAYERED, vals: LAYERS.join(", "), doc: "Set to 0 to hide that skin layer. cape=0 also hides the cape on iso 3D renders (3dpfp, isobust, isobody)." },
     { name: "outline", kind: "sel", opts: ["on", "off"], def: "on", types: ["drops"], vals: "on, off", doc: "Darkened outline around the head, arms and legs." },
     { name: "aa", kind: "sel", opts: ["off", "1", "2", "3", "4"], types: AAABLE, vals: "off, 1 to 4", doc: "Anti-aliasing level." },
     { name: "priority", kind: "global", types: ["all"], vals: "digits, e.g. 213", doc: "Source order: 1 Mojang, 2 Ely.by, 3 TLauncher, 4 SKMedix, 5 Drasl, 6 Blessing Skin, 7 LittleSkin, 8 and 9 extra Blessing Skin servers when configured. Unlisted sources follow as fallbacks." },
-    { name: "@name.param", kind: "global", types: ["all"], vals: "e.g. @Notch.scale=2", doc: "Per-player exception inside the URL. For the player called name (any case) it replaces the plain param; for everyone else it is ignored. One URL template can then serve all players: /bust/{player}?scale=1&@Notch.scale=2&@jeb_.priority=32. The special exception @name.type=body also swaps the image type for that player." },
+    { name: "@name.param", kind: "global", types: ["all"], vals: "e.g. @Notch.scale=2", doc: "Per-player exception inside the URL. For the player called name (any case) it replaces the plain param; for everyone else it is ignored. One URL template can then serve all players: /bust/{player}?scale=1&@Notch.scale=2&@jeb_.priority=32. The special exception @name.type=body also swaps the image type for that player. Brace shorthand: @Notch{type=bust,view=front,size=120} packs several params for one player (comma-separated; blocks concatenate: @Notch{type=bust}@jeb_{type=drops})." },
     { name: "default", kind: "global", types: ["all"], vals: "404", doc: "Return 404 for unknown players instead of the Steve skin." },
   ];
   const V3D = [
     { name: "animation", kind: "sel", opts: ["walk", "run", "idle", "wave", "fly", "crouch", "none"], def: "walk" },
     { name: "rotate", kind: "sel", opts: ["true", "false"], def: "true" },
     { name: "bg", kind: "text", ph: "transparent or RRGGBB" },
-    { name: "cape", kind: "sel", opts: ["true", "false"], def: "true" },
     { name: "layers", kind: "layers" },
   ];
 
@@ -105,7 +118,8 @@
 
   function buildUrl(type, user, query, base = apiBase()) {
     const u = new URLSearchParams();
-    for (const [k, v] of Object.entries(query)) if (v !== "" && v != null) u.set(k, v);
+    // Brace-block exceptions (@Name{k=v}) are bare query keys with an empty value.
+    for (const [k, v] of Object.entries(query)) if (v != null && (v !== "" || k.includes("{"))) u.set(k, v);
     const s = u.toString();
     return `${base}/${type}/${encodeURIComponent(user)}${s ? "?" + s.replace(/%40/g, "@") : ""}`;
   }
@@ -449,7 +463,7 @@
   function queryFor() {
     const q = {};
     for (const p of paramsFor(state.type)) {
-      if (p.kind === "layers") { for (const l of LAYERS) if (state.p[l] === "0") q[l] = "0"; continue; }
+      if (p.kind === "layers") { for (const l of LAYERS) if (state.p[l] === "0") q[l] = "0"; if (CAPE_TYPES.includes(state.type) && state.p.cape === "0") q.cape = "0"; continue; }
       const v = state.p[p.name];
       if (v === "" || v == null) continue;
       if (p.kind === "range" && Number(v) === p.def) continue;
@@ -458,7 +472,7 @@
     }
     if (state.priority) q.priority = state.priority;
     if (state.default404) q.default = "404";
-    // Per-player exceptions from textarea: one @name.param=value per line
+    // Per-player exceptions from textarea: one @name.param=value or @Name{...} block line each
     if (state.exceptions) {
       for (const line of state.exceptions.split("\n")) {
         const trimmed = line.trim();
@@ -466,6 +480,8 @@
         const m = trimmed.match(/^@([^.]+)\.(.+)=(.+)$/);
         if (m && NAME_RE.test(m[1])) {
           q["@" + m[1] + "." + m[2]] = m[3];
+        } else if (braceBlocks(trimmed)) {
+          q[trimmed] = "";
         }
       }
     }
@@ -485,6 +501,12 @@
         cb.checked = state.p[l] === "0";
         cb.addEventListener("change", () => { state.p[l] = cb.checked ? "0" : ""; update(); });
         g.append(h("label", { class: "check", for: "l-" + l }, cb, l));
+      }
+      if (CAPE_TYPES.includes(state.type)) {
+        const cape = h("input", { type: "checkbox", id: "l-cape" });
+        cape.checked = state.p.cape !== "0";
+        cape.addEventListener("change", () => { state.p.cape = cape.checked ? "" : "0"; update(); });
+        g.append(h("label", { class: "check", for: "l-cape" }, cape, "cape"));
       }
       fs.append(g); return fs;
     }
@@ -601,16 +623,17 @@
     if (NAME_RE.test(sp.get("u") || "")) state.user = sp.get("u");
     state.p = {};
     for (const p of paramsFor(state.type)) {
-      if (p.kind === "layers") { for (const l of LAYERS) if (sp.get(l) === "0") state.p[l] = "0"; }
+      if (p.kind === "layers") { for (const l of LAYERS) if (sp.get(l) === "0") state.p[l] = "0"; if (CAPE_TYPES.includes(state.type) && sp.get("cape") === "0") state.p.cape = "0"; }
       else if (sp.has(p.name)) state.p[p.name] = sp.get(p.name);
     }
     state.priority = (sp.get("priority") || "").replace(/[^1-9]/g, "").slice(0, 9);
     state.default404 = sp.get("default") === "404";
-    // Parse exceptions from @name.param=value in hash
+    // Parse exceptions from @name.param=value and @Name{...} blocks in hash
     const exLines = [];
     for (const [k, v] of sp) {
       const m = k.match(/^@([^.]+)\.(.+)$/);
       if (m && NAME_RE.test(m[1])) { exLines.push(`@${m[1]}.${m[2]}=${v}`); }
+      else if (braceBlocks(k)) { exLines.push(k); }
     }
     state.exceptions = exLines.join("\n");
     return true;

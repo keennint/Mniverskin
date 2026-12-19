@@ -8,6 +8,34 @@ const (
 	poseLegL      = 0.0
 )
 
+// capeBox is the cape mesh: the box atlas for a 10x16x1 cape texture (origin 0,0),
+// with the two big faces swapped so the decorated outside — region (1,1) — faces -z,
+// away from the body, like skinview3d's cape model (+z inside, -z outside).
+// keep crops the height and UV region to the top fraction, like every other part.
+func capeBox(keep float64) *geometry {
+	g := buildBox(f3{10, 16 * keep, 1}, f2{0, 0}, f3{10, 16, 1}, keep)
+	for j := 0; j < 8; j++ { // face 0 (+z) and face 1 (-z) hold 8 uv floats each
+		g.uv[j], g.uv[8+j] = g.uv[8+j], g.uv[j]
+	}
+	return g
+}
+
+// capePart hangs the cape just off the torso's back face so the two never z-fight,
+// its top matching the shoulders: y=24 for the iso modes, y=13 for bigHead, where the
+// top of the short torso is the shoulder line (a full-height cape would clip into the head
+// above it). isobust and bigHead crop it to the top half, like their shorter torsos.
+func capePart(m mode) part {
+	keep, top := 1.0, 24.0
+	if m == isoBust || m == bigHead {
+		keep = 0.5
+	}
+	if m == bigHead {
+		top = 13.0
+	}
+	y := top - 16*keep/2
+	return part{g: capeBox(keep), m: translate(0, y, -2.6), mask: false}
+}
+
 type mode int
 
 const (

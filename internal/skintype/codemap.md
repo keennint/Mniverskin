@@ -9,6 +9,7 @@ Pluggable skin-type contract and registry: image renderers (served at `/{type}/{
 - `RenderFunc func(s *skin.Skin, slim bool, size int) *image.NRGBA`.
 - `Renderer` interface: `Name() string`, `DefaultSize() int`, `Prepare(Params) (RenderFunc, error)`. `Prepare` validates query params before any provider lookup; errors (type `Error`) become HTTP 400.
 - `Smooth` optional interface (`Smooth() bool`): 3D renderers; API re-renders bigger when zooming (`scale > 1`, up to 2048) and uses a minimum 64px canvas.
+- `CapeAware` optional interface: `PrepareCape(Params, cape *image.NRGBA) (RenderFunc, error)`; renderers that can draw the player's cape. `cape` is nil when the player has none or the request set `cape=0`; the render must then be identical to `Prepare`'s. `api.serveImage` looks the cape up (`Server.capeForRender`, service-cached) only on cache misses and only for `CapeAware` renderers.
 - `Page` interface: `Name() string`, `NeedsSkin() bool`, `Serve(w, r, player, *skin.Skin)`. Pages write their own response (raw PNG, viewer HTML).
 - Registry (`Register`, `Get`, `Names`): mutex-guarded map; `Register` panics if value is neither Renderer nor Page; `Names()` sorted.
 - `Params{Q url.Values}` validating accessors:

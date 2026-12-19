@@ -100,7 +100,7 @@ const html = `<!DOCTYPE html>
     URL.revokeObjectURL(url);
     hideLayers();
     status.remove();
-    if (params.get("cape") !== "false") {
+    if (params.get("cape") !== "false" && params.get("cape") !== "0") {
       try {
         const cres = await fetch("/cape/" + encoded + (priority ? "?priority=" + encodeURIComponent(priority) : ""));
         if (cres.ok) {
