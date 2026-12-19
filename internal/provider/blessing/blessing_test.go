@@ -1,6 +1,8 @@
 package blessing
 
-import "testing"
+import (
+	"testing"
+)
 
 func TestParseCSL(t *testing.T) {
 	cases := []struct {
@@ -13,9 +15,11 @@ func TestParseCSL(t *testing.T) {
 		{`{"skins":{"default":null,"slim":"def456"}}`, "def456", true},
 		{`{"skins":{"slim":"aa","default":"bb"}}`, "aa", true}, // first model wins, as in CustomSkinLoader
 		{`{"skin":"cafe01"}`, "cafe01", false},
+		{`{"Skin":"cafe01"}`, "cafe01", false}, // legacy field matches case-insensitively, as struct decoding did
 		{`{"skins":{"default":"../etc"}}`, "", false},
 		{`{}`, "", false},
 		{`not json`, "", false},
+		{`{"skin":{"url":"http://example.com/skin.png"}}`, "", false}, // non-hex legacy skin field
 	}
 	for _, c := range cases {
 		h, s := parseCSL([]byte(c.in))

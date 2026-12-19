@@ -16,6 +16,9 @@ Shared HTTP client for providers: timeouts, capped reads, retries, status→erro
 - `Texture(ctx, url, slim)`: downloads with `skin.MaxTextureBytes`, decodes via `skin.Decode`; size errors propagate `ErrTooLarge` (logged), bad downloads/textures become `ErrNotFound`.
 - `Cape(ctx, url)`: downloads with `skin.MaxBytes`, validates `skin.ValidCape`; bad textures → `ErrNotFound`.
 - `Do(req, limit)`: one-shot request path (POST) with same breaker/status mapping/cap, used by Yggdrasil name lookup and skin library calls.
+- `SafeTextureURL(raw)`: validates texture URLs from upstream servers; rejects private/link-local/reserved IPs, localhost/*.local/*.internal domains, non-http(s) schemes, and userinfo; upgrades http to https.
+- `SafeTextureClient(timeout)`: `http.Client` with dial-time IP blocking (anti DNS rebinding) and redirect validation via `SafeTextureURL`. Used by Mojang, TLauncher, Ely.by.
+- `SameHostClient(timeout, host)`: `http.Client` that allows redirects only within the same host; no dial-time IP block (so self-hosted/intranet Blessing Skin instances work). Used by Blessing Skin, LittleSkin, and Yggdrasil-based providers.
 
 ## Flow
 

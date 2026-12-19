@@ -6,6 +6,7 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strings"
 	"sync"
 	"testing"
@@ -237,5 +238,69 @@ func TestIsReservedIP(t *testing.T) {
 	// nil IP should return false
 	if isReservedIP(nil) {
 		t.Error("isReservedIP(nil) = true, want false")
+	}
+}
+
+func TestSameHostClientRejectsCrossHostRedirect(t *testing.T) {
+	host := "example.com"
+	client := SameHostClient(5*time.Second, host)
+
+	// Server that redirects to a different host
+	redirectSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Location", "https://evil.com/dst")
+		w.WriteHeader(http.StatusFound)
+	}))
+	defer redirectSrv.Close()
+
+	req, err := http.NewRequest(http.MethodGet, redirectSrv.URL, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// The redirect check runs on the redirect target URL, which is evil.com
+	// So SameHostClient should reject it
+	resp, err := client.Do(req)
+	if err == nil {
+		resp.Body.Close()
+		t.Fatal("expected redirect rejection, got success")
+	}
+	errMsg := err.Error()
+	if !strings.Contains(errMsg, "evil.com") || !strings.Contains(errMsg, "example.com") {
+		t.Fatalf("expected host-leave error mentioning both hosts, got: %v", err)
+	}
+}
+
+func TestSameHostClientAllowsSameHostRedirect(t *testing.T) {
+	target := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	defer target.Close()
+
+	// Parse the test server URL to get the actual host
+	targetURL, _ := url.Parse(target.URL)
+
+	// Server that redirects to a different server on the pinned host: the
+	// redirect itself must be allowed (the first hop's host is irrelevant).
+	redirectSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Location", target.URL)
+		w.WriteHeader(http.StatusFound)
+	}))
+	defer redirectSrv.Close()
+
+	// Use a client with the actual target host
+	redirectClient := SameHostClient(5*time.Second, targetURL.Host)
+
+	req, err := http.NewRequest(http.MethodGet, redirectSrv.URL, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	resp, err := redirectClient.Do(req)
+	if err != nil {
+		t.Fatalf("expected redirect acceptance, got error: %v", err)
+	}
+	resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		t.Fatalf("expected 200, got %d", resp.StatusCode)
 	}
 }

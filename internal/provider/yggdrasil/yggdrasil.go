@@ -38,7 +38,7 @@ func New(label, apiRoot string) *Client {
 		origin:  u.Scheme + "://" + u.Host,
 		host:    u.Host,
 		api:     httpx.New(label, 10*time.Second, ""),
-		tex:     httpx.New(label+" textures", 15*time.Second, ""),
+		tex:     httpx.NewWithHTTP(label+" textures", httpx.SameHostClient(15*time.Second, u.Host)),
 	}
 }
 

@@ -357,3 +357,28 @@ func SafeTextureClient(timeout time.Duration) *http.Client {
 		},
 	}
 }
+
+// SameHostClient is an http.Client for texture fetches from one operator-configured
+// server: redirects must stay on host. No dial-time IP block, so private-network
+// instances (self-hosted Blessing Skin sites, Tailscale) keep working.
+//
+// The host compare is exact (an explicit default port like :443 counts as a
+// different host): it fails closed, so a same-site redirect rewritten that way
+// is refused and the provider falls back rather than being fooled.
+//
+// Redirect hops are capped at 2, matching SafeTextureClient's policy (fail-closed).
+func SameHostClient(timeout time.Duration, host string) *http.Client {
+	return &http.Client{
+		Timeout:   timeout,
+		Transport: transport.Clone(),
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			if len(via) >= 3 {
+				return fmt.Errorf("too many redirects")
+			}
+			if !strings.EqualFold(req.URL.Host, host) {
+				return fmt.Errorf("redirect to %q left %q", req.URL.Host, host)
+			}
+			return nil
+		},
+	}
+}
