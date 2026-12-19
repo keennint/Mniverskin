@@ -43,7 +43,7 @@ func fake(t *testing.T) *httptest.Server {
 	mux.HandleFunc("/api/yggdrasil/api/profiles/minecraft", func(w http.ResponseWriter, r *http.Request) {
 		var names []string
 		json.NewDecoder(r.Body).Decode(&names)
-		if len(names) == 1 && (strings.EqualFold(names[0], "bob") || strings.EqualFold(names[0], "big")) {
+		if len(names) == 1 && (strings.EqualFold(names[0], "bob") || strings.EqualFold(names[0], "big") || strings.EqualFold(names[0], "miss")) {
 			w.Write([]byte(`[{"id":"0123456789abcdef0123456789abcdef","name":"` + names[0] + `"}]`))
 			return
 		}
@@ -138,8 +138,8 @@ func TestSiteCapeCSLErrors(t *testing.T) {
 	if b, err := s.FetchCape(ctx, "Big"); err != nil || len(b) == 0 {
 		t.Fatalf("oversized CSL body must fall back to Yggdrasil: err=%v len=%d", err, len(b))
 	}
-	if _, err := s.FetchCape(ctx, "Miss"); !errors.Is(err, skin.ErrNotFound) {
-		t.Fatalf("missing CSL player must fall back to Yggdrasil: %v", err)
+	if b, err := s.FetchCape(ctx, "Miss"); err != nil || len(b) == 0 {
+		t.Fatalf("missing CSL player must fall back to Yggdrasil: err=%v len=%d", err, len(b))
 	}
 	if _, err := s.FetchCape(ctx, "Down"); !errors.Is(err, skin.ErrUnavailable) {
 		t.Fatalf("CSL outage must propagate, not be swallowed: %v", err)

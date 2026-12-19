@@ -365,6 +365,8 @@ func SafeTextureClient(timeout time.Duration) *http.Client {
 // The host compare is exact (an explicit default port like :443 counts as a
 // different host): it fails closed, so a same-site redirect rewritten that way
 // is refused and the provider falls back rather than being fooled.
+//
+// Redirect hops are capped at 2, matching SafeTextureClient's policy (fail-closed).
 func SameHostClient(timeout time.Duration, host string) *http.Client {
 	return &http.Client{
 		Timeout:   timeout,

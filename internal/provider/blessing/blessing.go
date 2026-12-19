@@ -14,6 +14,7 @@ import (
 	"encoding/json"
 	"errors"
 	"net/url"
+	"sort"
 	"strings"
 	"time"
 
@@ -152,14 +153,24 @@ func parseCSL(b []byte) (hash string, slim bool) {
 	return "", false
 }
 
-// field looks up a top-level key case-insensitively (first match wins).
+// field looks up a top-level key: exact match wins; otherwise the lowest
+// sorted case-variant key, so duplicate variants like {"skin":..,"SKIN":..}
+// resolve deterministically (Go map iteration order is random).
 func field(top map[string]json.RawMessage, name string) (json.RawMessage, bool) {
-	for k, v := range top {
+	if v, ok := top[name]; ok {
+		return v, true
+	}
+	var keys []string
+	for k := range top {
 		if strings.EqualFold(k, name) {
-			return v, true
+			keys = append(keys, k)
 		}
 	}
-	return nil, false
+	if len(keys) == 0 {
+		return nil, false
+	}
+	sort.Strings(keys)
+	return top[keys[0]], true
 }
 
 func isHex(s string) bool {
