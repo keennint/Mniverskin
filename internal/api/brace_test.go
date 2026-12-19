@@ -46,6 +46,14 @@ func TestApplyBraceBlocks(t *testing.T) {
 			want:   map[string]string{"type": "drops", "size": "82"},
 		},
 		{
+			// Both blocks cut to the same key "@Notch{type"; the second carrier's pairs must
+			// not be dropped, and a repeated pair is overridden by the later block.
+			name:   "repeated cut key: later block wins",
+			query:  "@Notch{type=bust}&@Notch{type=drops,view=front}",
+			player: "notch",
+			want:   map[string]string{"type": "drops", "view": "front"},
+		},
+		{
 			name:   "old dot syntax coexists with braces",
 			query:  "@Notch.scale=2&@Notch{view=front}",
 			player: "notch",
