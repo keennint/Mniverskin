@@ -21,6 +21,44 @@ import (
 
 const UserAgent = "SkinAPI/1.0"
 
+// isReservedIP checks if an IP is in a reserved range that should not be
+// accessible from texture URLs (private, CGNAT, loopback, link-local, etc.).
+// CGNAT 100.64/10 is included for Tailscale/ISP-internal services.
+func isReservedIP(ip net.IP) bool {
+	if ip == nil {
+		return false
+	}
+	if ip.IsLoopback() || ip.IsLinkLocalMulticast() || ip.IsLinkLocalUnicast() || ip.IsUnspecified() {
+		return true
+	}
+	if ip.IsPrivate() {
+		return true
+	}
+	// Multicast 224/4; also covers reserved 240/4 (future use)
+	if ip4 := ip.To4(); ip4 != nil && ip4[0] >= 224 {
+		return true
+	}
+	if ip4 := ip.To4(); ip4 != nil {
+		// 0.0.0.0/8 ("this network"; only exact 0.0.0.0 is IsUnspecified)
+		if ip4[0] == 0 {
+			return true
+		}
+		// CGNAT range 100.64/10 (Tailscale, ISP-internal services)
+		if ip4[0] == 100 && ip4[1] >= 64 && ip4[1] <= 127 {
+			return true
+		}
+		// 198.18/15 (benchmark testing range)
+		if ip4[0] == 198 && ip4[1] >= 18 && ip4[1] <= 19 {
+			return true
+		}
+		// 192.0.0/24 (IETF protocol assignments)
+		if ip4[0] == 192 && ip4[1] == 0 && ip4[2] == 0 {
+			return true
+		}
+	}
+	return false
+}
+
 type Client struct {
 	name    string
 	http    *http.Client
@@ -274,7 +312,7 @@ func SafeTextureURL(raw string) (string, error) {
 		return "", skin.ErrNotFound
 	}
 	if ip := net.ParseIP(host); ip != nil {
-		if ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalMulticast() || ip.IsLinkLocalUnicast() || ip.IsUnspecified() {
+		if isReservedIP(ip) {
 			return "", skin.ErrNotFound
 		}
 	}
@@ -297,10 +335,7 @@ func SafeTextureClient(timeout time.Duration) *http.Client {
 				return err
 			}
 			ip := net.ParseIP(host)
-			if ip == nil {
-				return nil
-			}
-			if ip.IsLoopback() || ip.IsPrivate() || ip.IsLinkLocalMulticast() || ip.IsLinkLocalUnicast() || ip.IsUnspecified() {
+			if isReservedIP(ip) {
 				return fmt.Errorf("blocked private address")
 			}
 			return nil

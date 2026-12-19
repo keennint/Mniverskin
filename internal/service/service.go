@@ -70,11 +70,13 @@ type Service struct {
 }
 
 // hotKey tracks how popular a cache key is so it can be refreshed ahead of expiry.
+// The counters are atomic so extra prewarm passes (tests, future callers) stay race-free;
+// production runs a single pass.
 type hotKey struct {
 	q     func(context.Context) (Result, bool)
 	hits  atomic.Int32 // hits since the last prewarm pass
-	score int32        // decayed hit count, owned by the prewarm pass
-	idle  int          // passes without a hit
+	score atomic.Int32 // decayed hit count
+	idle  atomic.Int32 // passes without a hit
 }
 
 const (

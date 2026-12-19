@@ -28,19 +28,22 @@ func (s *Service) prewarm(now time.Time) {
 	s.hot.Range(func(k, v any) bool {
 		key, h := k.(string), v.(*hotKey)
 		n := h.hits.Swap(0)
-		h.score = h.score/2 + n
+		h.score.Store(h.score.Load()/2 + n)
 		if n == 0 {
-			h.idle++
+			h.idle.Add(1)
 		} else {
-			h.idle = 0
+			h.idle.Store(0)
 		}
-		if h.idle >= hotIdlePasses {
-			s.hot.Delete(key)
-			s.hotN.Add(-1)
+		if h.idle.Load() >= hotIdlePasses {
+			// Only the pass that actually evicts the live entry decrements hotN,
+			// so two passes racing on the same key cannot double-count.
+			if s.hot.CompareAndDelete(key, h) {
+				s.hotN.Add(-1)
+			}
 			return true
 		}
 		exp, ok := s.cache.Expiry(key)
-		if ok && h.score >= prewarmScore && exp.Sub(now) < prewarmWindow {
+		if ok && h.score.Load() >= prewarmScore && exp.Sub(now) < prewarmWindow {
 			metrics.Inc("prewarm_refreshes_total")
 			s.start(key, h.q, nil)
 		}

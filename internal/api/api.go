@@ -515,24 +515,23 @@ func applyBraceBlocks(q url.Values, player string) bool {
 		}
 		changed = true
 		delete(q, k)
-		// url.ParseQuery cut the block at its first "=", e.g. key "@Notch{type" value "bust,...";
-		// rejoining restores the full decoded block (and multiple "&"-separated blocks arrive as
-		// separate carriers).
-		full := k
-		if len(vs) > 0 {
-			full = k + "=" + vs[0]
-		}
-		for _, m := range blockRe.FindAllStringSubmatch(full, -1) {
-			if utf8.RuneCountInString(m[1]) > 36 {
-				continue
-			}
-			if !strings.EqualFold(m[1], player) {
-				continue
-			}
-			for _, pair := range strings.Split(m[2], ",") {
-				name, val, ok := strings.Cut(pair, "=")
-				if ok && name != "" {
-					q[name] = []string{val}
+		// url.ParseQuery cut the block at its first "=", e.g. key "@Notch{type" value "bust,...".
+		// Multiple "&"-separated blocks cut to the same key stack their values in vs; each must
+		// be re-joined so later blocks can override earlier pairs.
+		for _, v := range vs {
+			full := k + "=" + v
+			for _, m := range blockRe.FindAllStringSubmatch(full, -1) {
+				if utf8.RuneCountInString(m[1]) > 36 {
+					continue
+				}
+				if !strings.EqualFold(m[1], player) {
+					continue
+				}
+				for _, pair := range strings.Split(m[2], ",") {
+					name, val, ok := strings.Cut(pair, "=")
+					if ok && name != "" {
+						q[name] = []string{val}
+					}
 				}
 			}
 		}
