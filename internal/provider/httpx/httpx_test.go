@@ -296,7 +296,6 @@ func TestSameHostClientAllowsSameHostRedirect(t *testing.T) {
 
 	resp, err := redirectClient.Do(req)
 	if err != nil {
-		resp.Body.Close()
 		t.Fatalf("expected redirect acceptance, got error: %v", err)
 	}
 	resp.Body.Close()

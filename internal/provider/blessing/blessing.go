@@ -112,13 +112,15 @@ func (s *Site) fetchCSL(ctx context.Context, player string) (*skin.Skin, error) 
 
 // parseCSL picks the first non-empty skin entry in "skins" (CustomSkinLoader keeps
 // the first skin model it meets) and falls back to the legacy "skin" field.
-// Hashes must be hex so they cannot alter the texture path.
+// Hashes must be hex so they cannot alter the texture path. Top-level field
+// names match case-insensitively, as encoding/json struct decoding did before
+// this became a map lookup.
 func parseCSL(b []byte) (hash string, slim bool) {
 	var top map[string]json.RawMessage
 	if json.Unmarshal(b, &top) != nil {
 		return "", false
 	}
-	if raw, ok := top["skins"]; ok {
+	if raw, ok := field(top, "skins"); ok {
 		dec := json.NewDecoder(bytes.NewReader(raw))
 		if t, err := dec.Token(); err == nil && t == json.Delim('{') {
 			for dec.More() {
@@ -141,11 +143,23 @@ func parseCSL(b []byte) (hash string, slim bool) {
 			}
 		}
 	}
-	var legacy string
-	if json.Unmarshal(top["skin"], &legacy) == nil && isHex(legacy) {
-		return legacy, false
+	if raw, ok := field(top, "skin"); ok {
+		var legacy string
+		if json.Unmarshal(raw, &legacy) == nil && isHex(legacy) {
+			return legacy, false
+		}
 	}
 	return "", false
+}
+
+// field looks up a top-level key case-insensitively (first match wins).
+func field(top map[string]json.RawMessage, name string) (json.RawMessage, bool) {
+	for k, v := range top {
+		if strings.EqualFold(k, name) {
+			return v, true
+		}
+	}
+	return nil, false
 }
 
 func isHex(s string) bool {

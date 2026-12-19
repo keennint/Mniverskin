@@ -28,13 +28,23 @@ func fake(t *testing.T) *httptest.Server {
 	mux.HandleFunc("/csl/Steve.json", func(w http.ResponseWriter, _ *http.Request) {
 		w.Write([]byte(`{"username":"Steve","skins":{"default":"abc123"},"cape":null}`))
 	})
+	// "Big" answers over the 64KB CSL cap; "Down" is a 5xx outage; "Miss" is a 404.
+	mux.HandleFunc("/csl/Big.json", func(w http.ResponseWriter, _ *http.Request) {
+		w.Write(make([]byte, 1<<17))
+	})
+	mux.HandleFunc("/csl/Down.json", func(w http.ResponseWriter, _ *http.Request) {
+		http.Error(w, "down", http.StatusServiceUnavailable)
+	})
+	mux.HandleFunc("/csl/Miss.json", func(w http.ResponseWriter, _ *http.Request) {
+		http.NotFound(w, nil)
+	})
 	// Names the CSL endpoint knows nothing about answer {}, like the real servers do.
 	mux.HandleFunc("/csl/", func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte(`{}`)) })
 	mux.HandleFunc("/api/yggdrasil/api/profiles/minecraft", func(w http.ResponseWriter, r *http.Request) {
 		var names []string
 		json.NewDecoder(r.Body).Decode(&names)
-		if len(names) == 1 && strings.EqualFold(names[0], "bob") {
-			w.Write([]byte(`[{"id":"0123456789abcdef0123456789abcdef","name":"Bob"}]`))
+		if len(names) == 1 && (strings.EqualFold(names[0], "bob") || strings.EqualFold(names[0], "big")) {
+			w.Write([]byte(`[{"id":"0123456789abcdef0123456789abcdef","name":"` + names[0] + `"}]`))
 			return
 		}
 		w.Write([]byte(`[]`))
@@ -117,6 +127,22 @@ func TestSiteCape(t *testing.T) {
 	}
 	if _, err := s.FetchCape(ctx, "Steve"); !errors.Is(err, skin.ErrNotFound) {
 		t.Fatalf("no cape: %v", err)
+	}
+}
+
+// TestSiteCapeCSLErrors pins FetchCape's error handling end to end: an oversized
+// (>64KB) or missing CSL answer falls back to Yggdrasil, a real outage does not.
+func TestSiteCapeCSLErrors(t *testing.T) {
+	s := New("fake", fake(t).URL)
+	ctx := context.Background()
+	if b, err := s.FetchCape(ctx, "Big"); err != nil || len(b) == 0 {
+		t.Fatalf("oversized CSL body must fall back to Yggdrasil: err=%v len=%d", err, len(b))
+	}
+	if _, err := s.FetchCape(ctx, "Miss"); !errors.Is(err, skin.ErrNotFound) {
+		t.Fatalf("missing CSL player must fall back to Yggdrasil: %v", err)
+	}
+	if _, err := s.FetchCape(ctx, "Down"); !errors.Is(err, skin.ErrUnavailable) {
+		t.Fatalf("CSL outage must propagate, not be swallowed: %v", err)
 	}
 }
 
