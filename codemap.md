@@ -12,7 +12,6 @@ Self-hosted Minecraft skin rendering API in Go (`module skinapi`, Go 1.23). Reso
 | `go.mod` / `go.sum` | Module `skinapi`; deps `golang.org/x/image`, `github.com/klauspost/compress`. |
 | `Dockerfile` | Multi-stage build → distroless non-root image; builds `./cmd/skinapi`, sets `PORT=8080`, `CACHE_DIR=/data/cache`. |
 | `docker-compose.yml` | Local run mapping env vars (`PROVIDERS`, `DRASL_URL`, `CACHE_DIR`, `EXTRA_BLESSING_SITES`, `DISABLE_SITE`, `RATE_LIMIT_PER_MINUTE`, `METRICS_TOKEN`) and `/data` volume. |
-| `.github/workflows/run-task.yml` | CI worker workflow triggered by `repository_dispatch`; clones target repo, runs supplied test/bench commands, posts results. Not part of the Go build. |
 | `LICENSE` | MIT. |
 | `.slim/codemap.json` | Codemap change-detection state (file hashes, include/exclude patterns). Not runtime code. |
 
@@ -110,7 +109,6 @@ The codemap change detector intentionally omits tests, documentation and vendore
 - `**/*_test.go` including the test-only `internal/bench/` package (`TestRenderHashes` golden render digests, `BenchmarkRender`/`BenchmarkEncode*`).
 - `internal/site/static/skinview3d.bundle.js` — vendored minified skinview3d bundle used by `/3d`; unlike the four hand-written static files (`index.html`, `script.js`, `styles.css`, `favicon.svg`), it is not tracked/hashed because minified code only adds noise.
 - `internal/site/README.md`, `README.md`, `LICENSE`.
-- `.github/workflows/run-task.yml` — documented above in Root Assets, but `.slim/codemap.json` hashes cannot include dot-directories because the codemap file walker skips hidden folders.
 
 ## Key Invariants & Gotchas
 
