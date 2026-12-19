@@ -201,13 +201,14 @@ func TestIsReservedIP(t *testing.T) {
 		{"224.0.0.1", true},
 		// Unspecified
 		{"0.0.0.0", true},
+		{"0.1.2.3", true}, // 0.0.0.0/8 "this network"
 		// Reserved for benchmarking
 		{"198.18.0.1", true},
 		{"198.19.255.255", true},
 		// IETF protocol assignments
-		{"192.0.0.1", true},     // 192.0.0.0/24
-		{"192.0.0.14", true},    // 192.0.0.0/24
-		{"192.0.0.255", true},   // 192.0.0.0/24
+		{"192.0.0.1", true},   // 192.0.0.0/24
+		{"192.0.0.14", true},  // 192.0.0.0/24
+		{"192.0.0.255", true}, // 192.0.0.0/24
 		// Future use
 		{"240.0.0.1", true},
 		{"255.255.255.255", true},

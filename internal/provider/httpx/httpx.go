@@ -34,11 +34,15 @@ func isReservedIP(ip net.IP) bool {
 	if ip.IsPrivate() {
 		return true
 	}
-	// Multicast (224.0.0.0/4)
+	// Multicast 224/4; also covers reserved 240/4 (future use)
 	if ip4 := ip.To4(); ip4 != nil && ip4[0] >= 224 {
 		return true
 	}
 	if ip4 := ip.To4(); ip4 != nil {
+		// 0.0.0.0/8 ("this network"; only exact 0.0.0.0 is IsUnspecified)
+		if ip4[0] == 0 {
+			return true
+		}
 		// CGNAT range 100.64/10 (Tailscale, ISP-internal services)
 		if ip4[0] == 100 && ip4[1] >= 64 && ip4[1] <= 127 {
 			return true
@@ -49,10 +53,6 @@ func isReservedIP(ip net.IP) bool {
 		}
 		// 192.0.0/24 (IETF protocol assignments)
 		if ip4[0] == 192 && ip4[1] == 0 && ip4[2] == 0 {
-			return true
-		}
-		// 240/4 (future use, reserved)
-		if ip4[0] >= 240 {
 			return true
 		}
 	}
