@@ -22,4 +22,4 @@ Composition root. Uses blank imports (`_ "skinapi/internal/provider/all"`, `_ "s
 
 - Imports: `internal/api`, `internal/config`, `internal/diskcache`, `internal/service`, plus blank `internal/provider/all` and `internal/skintype/all`.
 - Downstream: `api.New` holds `*service.Service`; all HTTP traffic goes through the handler returned there.
-- Exposed externally by `Dockerfile` (`ENTRYPOINT ["/skinapi"]`) and `docker-compose.yml`; `.github/workflows/run-task.yml` is CI tooling unrelated to runtime.
+- Exposed externally by `Dockerfile` (`ENTRYPOINT ["/skinapi"]`) and `docker-compose.yml`.
