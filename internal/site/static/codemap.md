@@ -8,7 +8,7 @@ Source of the embedded docs, live tracer and playground page (`index.html`, `scr
 
 - No build step and no dependencies; served verbatim (gzipped at runtime) by `internal/site/site.go`.
 - `index.html` holds static prose and placeholders (`#type-grid`, `#route-list`, `#param-rows`, `#example-grid`, `#src-rows`, `#trace-form`, `#health-rows`, `#panel-play` form/preview, etc.) and three tab panels: docs, live ("How it works"), playground.
-- `script.js` is an IIFE and the single source of truth for the API description: `TYPES`, `PARAMS`, `V3D`, `ROUTES`, `EXAMPLES`, `LAYERS`, type groups (`IMG`, `ISO`, `BODYLIKE`, `AAABLE`, `LAYERED`). It builds the docs tables, examples, playground controls and output snippets from those tables.
+- `script.js` is an IIFE and the single source of truth for the API description: `TYPES`, `PARAMS`, `V3D`, `ROUTES`, `EXAMPLES`, `LAYERS`, `CAPE_TYPES`, type groups (`IMG`, `ISO`, `BODYLIKE`, `AAABLE`, `LAYERED`). It builds the docs tables, examples, playground controls and output snippets from those tables. `CAPE_TYPES` lists the types whose "Hide layers" group carries a cape toggle (the iso renders with a torso plus the 3d viewer); the 3d viewer's cape is a checkbox in that group, not a separate select.
 - `styles.css` provides layout/themes; `favicon.svg` is the site icon. `skinview3d.bundle.js` is a vendored third-party bundle (MIT, skinview3d) used by the `/3d` viewer; it is not included in `.slim/codemap.json` hashes.
 
 ## Flow

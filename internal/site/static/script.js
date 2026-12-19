@@ -25,6 +25,9 @@
   const AAABLE = [...ISO, "mini", "drops"];
   const LAYERED = [...AAABLE, "bust", "body", "pfp"];
   const LAYERS = ["hat", "jacket", "sleeves", "pants", "lsleeve", "rsleeve", "lpants", "rpants"];
+  // Types whose "Hide layers" group carries a cape toggle: the iso 3D renders with a
+  // torso (3dpfp/isobust/isobody) plus the interactive 3d viewer.
+  const CAPE_TYPES = ["3dpfp", "isobust", "isobody", "3d"];
 
   const PARAMS = [
     { name: "size", kind: "num", min: 8, max: 512, types: IMG, vals: "8 to 512", doc: "Output size in pixels (also accepted as a path segment)." },
@@ -47,7 +50,6 @@
     { name: "animation", kind: "sel", opts: ["walk", "run", "idle", "wave", "fly", "crouch", "none"], def: "walk" },
     { name: "rotate", kind: "sel", opts: ["true", "false"], def: "true" },
     { name: "bg", kind: "text", ph: "transparent or RRGGBB" },
-    { name: "cape", kind: "sel", opts: ["1", "0"], def: "1" },
     { name: "layers", kind: "layers" },
   ];
 
@@ -449,7 +451,7 @@
   function queryFor() {
     const q = {};
     for (const p of paramsFor(state.type)) {
-      if (p.kind === "layers") { for (const l of LAYERS) if (state.p[l] === "0") q[l] = "0"; if (ISO.includes(state.type) && state.p.cape === "0") q.cape = "0"; continue; }
+      if (p.kind === "layers") { for (const l of LAYERS) if (state.p[l] === "0") q[l] = "0"; if (CAPE_TYPES.includes(state.type) && state.p.cape === "0") q.cape = "0"; continue; }
       const v = state.p[p.name];
       if (v === "" || v == null) continue;
       if (p.kind === "range" && Number(v) === p.def) continue;
@@ -486,7 +488,7 @@
         cb.addEventListener("change", () => { state.p[l] = cb.checked ? "0" : ""; update(); });
         g.append(h("label", { class: "check", for: "l-" + l }, cb, l));
       }
-      if (["3dpfp", "isobust", "isobody"].includes(state.type)) {
+      if (CAPE_TYPES.includes(state.type)) {
         const cape = h("input", { type: "checkbox", id: "l-cape" });
         cape.checked = state.p.cape !== "0";
         cape.addEventListener("change", () => { state.p.cape = cape.checked ? "" : "0"; update(); });

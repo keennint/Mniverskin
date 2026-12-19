@@ -21,17 +21,18 @@ func capeBox(keep float64) *geometry {
 }
 
 // capePart hangs the cape just off the torso's back face so the two never z-fight,
-// its top matching the torso's top (y=24 for the iso modes; bigHead centers the full-height
-// cape on its torso instead). Only isobust crops it, like its torso.
+// its top matching the shoulders: y=24 for the iso modes, y=13 for bigHead, where the
+// top of the short torso is the shoulder line (a full-height cape would clip into the head
+// above it). isobust and bigHead crop it to the top half, like their shorter torsos.
 func capePart(m mode) part {
-	keep := 1.0
-	if m == isoBust {
+	keep, top := 1.0, 24.0
+	if m == isoBust || m == bigHead {
 		keep = 0.5
 	}
-	y := 9.5
-	if m != bigHead {
-		y = 24 - 16*keep/2
+	if m == bigHead {
+		top = 13.0
 	}
+	y := top - 16*keep/2
 	return part{g: capeBox(keep), m: translate(0, y, -2.6), mask: false}
 }
 

@@ -33,8 +33,8 @@ func backView() skintype.Params {
 }
 
 // The cape box must crop its height and UV region to keep, like every other part:
-// isobust gets the top half (spans y 16..24, top at the shoulders), isobody and
-// 3dpfp (bigHead) keep the full 16-tall cape.
+// isobody keeps the full 16-tall cape; isobust and 3dpfp (bigHead) get the top half
+// (8-tall), since their torsos are short.
 func TestCapeBoxCropsOnKeep(t *testing.T) {
 	height := func(g *geometry) float64 {
 		lo, hi := g.pos[1], g.pos[1]
@@ -52,10 +52,40 @@ func TestCapeBoxCropsOnKeep(t *testing.T) {
 		{"capeBox keep=0.5", capeBox(0.5), 8},
 		{"isobust", capePart(isoBust).g, 8},
 		{"isobody", capePart(isoBody).g, 16},
-		{"3dpfp", capePart(bigHead).g, 16},
+		{"3dpfp", capePart(bigHead).g, 8},
 	} {
 		if h := height(tc.g); h != tc.want {
 			t.Fatalf("%s: cape box height %v, want %v", tc.name, h, tc.want)
+		}
+	}
+}
+
+// capeYExtent returns the world y-range of a cape part after applying its transform.
+func capeYExtent(p part) (lo, hi float64) {
+	lo, hi = math.Inf(1), math.Inf(-1)
+	for i := 0; i < len(p.g.pos); i += 3 {
+		x, y, z := p.g.pos[i], p.g.pos[i+1], p.g.pos[i+2]
+		yy := p.m[1]*x + p.m[5]*y + p.m[9]*z + p.m[13]
+		lo, hi = math.Min(lo, yy), math.Max(hi, yy)
+	}
+	return lo, hi
+}
+
+// The cape's top must sit at the shoulders (the torso's top), never above it into the
+// head: isobody tops out at y=24, and bigHead (3dpfp) at y=13 — the top of its short
+// torso. A full-height cape on bigHead would span up to y=17.5, clipping the head.
+func TestCapeTopAlignsWithTorso(t *testing.T) {
+	for _, tc := range []struct {
+		mode mode
+		want float64
+	}{
+		{isoBody, 24},
+		{isoBust, 24},
+		{bigHead, 13},
+	} {
+		_, hi := capeYExtent(capePart(tc.mode))
+		if math.Abs(hi-tc.want) > 1e-6 {
+			t.Fatalf("mode %d: cape top y=%v, want %v", tc.mode, hi, tc.want)
 		}
 	}
 }
