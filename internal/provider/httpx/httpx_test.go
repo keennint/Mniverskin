@@ -3,6 +3,7 @@ package httpx
 import (
 	"context"
 	"errors"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -173,4 +174,67 @@ func TestCircuitBreakerSingleProbe(t *testing.T) {
 		}()
 	}
 	wg.Wait()
+}
+
+func TestIsReservedIP(t *testing.T) {
+	tests := []struct {
+		ip       string
+		expected bool
+	}{
+		// Loopback
+		{"127.0.0.1", true},
+		{"::1", true},
+		// Private RFC1918
+		{"10.0.0.1", true},
+		{"10.255.255.255", true},
+		{"172.16.0.1", true},
+		{"172.31.255.255", true},
+		{"192.168.0.1", true},
+		{"192.168.255.255", true},
+		// CGNAT
+		{"100.64.0.1", true},
+		{"100.127.255.255", true},
+		// Link-local
+		{"169.254.1.1", true}, // IsLinkLocalUnicast = true
+		// Multicast
+		{"239.255.255.255", true},
+		{"224.0.0.1", true},
+		// Unspecified
+		{"0.0.0.0", true},
+		// Reserved for benchmarking
+		{"198.18.0.1", true},
+		{"198.19.255.255", true},
+		// IETF protocol assignments
+		{"192.0.0.1", true},     // 192.0.0.0/24
+		{"192.0.0.14", true},    // 192.0.0.0/24
+		{"192.0.0.255", true},   // 192.0.0.0/24
+		// Future use
+		{"240.0.0.1", true},
+		{"255.255.255.255", true},
+		// Public IPs - should NOT be reserved
+		{"8.8.8.8", false},
+		{"1.1.1.1", false},
+		{"151.101.1.69", false},
+		{"192.0.1.1", false},    // not 192.0.0.x
+		{"192.0.2.1", false},    // TEST-NET-1, not reserved
+		{"198.51.100.1", false}, // TEST-NET-2, not reserved
+		{"203.0.113.1", false},  // TEST-NET-3, not reserved
+		{"192.30.90.1", false},  // example.com
+	}
+
+	for _, tc := range tests {
+		ip := net.ParseIP(tc.ip)
+		if ip == nil {
+			t.Fatalf("failed to parse IP: %s", tc.ip)
+		}
+		got := isReservedIP(ip)
+		if got != tc.expected {
+			t.Errorf("isReservedIP(%s) = %v, want %v", tc.ip, got, tc.expected)
+		}
+	}
+
+	// nil IP should return false
+	if isReservedIP(nil) {
+		t.Error("isReservedIP(nil) = true, want false")
+	}
 }

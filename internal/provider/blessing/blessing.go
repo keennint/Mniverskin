@@ -12,6 +12,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/url"
 	"strings"
 	"time"
@@ -95,7 +96,7 @@ func (s *Site) FetchCape(ctx context.Context, player string) ([]byte, error) {
 func (s *Site) fetchCSL(ctx context.Context, player string) (*skin.Skin, error) {
 	b, err := s.api.GetBytes(ctx, s.root+"/csl/"+url.PathEscape(player)+".json", 1<<16)
 	if err != nil {
-		if strings.Contains(err.Error(), "too large") {
+		if errors.Is(err, skin.ErrTooLarge) {
 			return nil, skin.ErrNotFound
 		}
 		return nil, err
