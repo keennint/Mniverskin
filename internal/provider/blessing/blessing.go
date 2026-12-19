@@ -42,7 +42,7 @@ func New(label, root string) *Site {
 		root: root,
 		host: u.Host,
 		api:  httpx.New(label, 10*time.Second, ""),
-		tex:  httpx.New(label+" textures", 15*time.Second, ""),
+		tex:  httpx.NewWithHTTP(label+" textures", httpx.SameHostClient(15*time.Second, u.Host)),
 		ygg:  yggdrasil.New(label, root+"/api/yggdrasil"),
 	}
 }
@@ -79,7 +79,9 @@ func (s *Site) FetchCape(ctx context.Context, player string) ([]byte, error) {
 		return nil, skin.ErrNotFound
 	}
 	b, err := s.api.GetBytes(ctx, s.root+"/csl/"+url.PathEscape(player)+".json", 1<<16)
-	if err != nil && err != skin.ErrNotFound {
+	// An oversized CSL answer cannot be parsed, so treat it like "no skin" and
+	// fall back to the Yggdrasil cape lookup (same as fetchCSL does for skins).
+	if err != nil && !errors.Is(err, skin.ErrNotFound) && !errors.Is(err, skin.ErrTooLarge) {
 		return nil, err
 	}
 	if err == nil {
@@ -112,39 +114,36 @@ func (s *Site) fetchCSL(ctx context.Context, player string) (*skin.Skin, error) 
 // the first skin model it meets) and falls back to the legacy "skin" field.
 // Hashes must be hex so they cannot alter the texture path.
 func parseCSL(b []byte) (hash string, slim bool) {
-	var legacy struct {
-		Skin string `json:"skin"`
-	}
-	_ = json.Unmarshal(b, &legacy)
-
 	var top map[string]json.RawMessage
-	if json.Unmarshal(b, &top) == nil {
-		if raw, ok := top["skins"]; ok {
-			dec := json.NewDecoder(bytes.NewReader(raw))
-			if t, err := dec.Token(); err == nil && t == json.Delim('{') {
-				for dec.More() {
-					k, err := dec.Token()
-					if err != nil {
-						break
-					}
-					var v *string
-					if dec.Decode(&v) != nil {
-						break
-					}
-					model, _ := k.(string)
-					if v == nil || !isHex(*v) {
-						continue
-					}
-					switch strings.ToLower(model) {
-					case "default", "slim":
-						return *v, strings.ToLower(model) == "slim"
-					}
+	if json.Unmarshal(b, &top) != nil {
+		return "", false
+	}
+	if raw, ok := top["skins"]; ok {
+		dec := json.NewDecoder(bytes.NewReader(raw))
+		if t, err := dec.Token(); err == nil && t == json.Delim('{') {
+			for dec.More() {
+				k, err := dec.Token()
+				if err != nil {
+					break
+				}
+				var v *string
+				if dec.Decode(&v) != nil {
+					break
+				}
+				model, _ := k.(string)
+				if v == nil || !isHex(*v) {
+					continue
+				}
+				switch strings.ToLower(model) {
+				case "default", "slim":
+					return *v, strings.ToLower(model) == "slim"
 				}
 			}
 		}
 	}
-	if isHex(legacy.Skin) {
-		return legacy.Skin, false
+	var legacy string
+	if json.Unmarshal(top["skin"], &legacy) == nil && isHex(legacy) {
+		return legacy, false
 	}
 	return "", false
 }

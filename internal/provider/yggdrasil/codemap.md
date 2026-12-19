@@ -6,7 +6,7 @@ Shared client for authlib-injector/Yggdrasil-style skin servers (Drasl, Blessing
 
 ## Design
 
-- `Client{apiRoot, origin, host, api, tex}`; `New(label, apiRoot)` validates root URL, trims trailing slash, derives `origin = scheme://host` and allowed texture `host`; returns nil for invalid root (disabled).
+- `Client{apiRoot, origin, host, api, tex}`; `New(label, apiRoot)` validates root URL, trims trailing slash, derives `origin = scheme://host` and allowed texture `host`; uses `httpx.SameHostClient` for texture downloads to prevent redirects leaving the host; returns nil for invalid root (disabled).
 - All requests use `httpx.Client`; nil receivers return `ErrNotFound`.
 - `Fetch(ctx, player)`: `profileID` POSTs `{apiRoot}/api/profiles/minecraft` with JSON `[player]` (via `api.Do`, 64KiB cap), parses list of `{id,name}`, matches case-insensitively, then `FetchUUID`.
 - `FetchUUID(ctx, id)`: GET `{apiRoot}/sessionserver/session/minecraft/profile/{escaped id}`, decodes `properties[name="textures"]` base64 JSON; requires `SKIN` URL to pass `sameHost` (same host as API root, http/https) before downloading via `tex.Texture(..., model == "slim")`.
