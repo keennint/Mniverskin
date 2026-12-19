@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"sync"
 	"testing"
 	"time"
 
@@ -155,6 +156,26 @@ func TestPrewarmLeavesColdKeysAlone(t *testing.T) {
 	if p.calls.Load() != 1 {
 		t.Fatalf("a key nobody asked for again must not be refreshed, calls = %d", p.calls.Load())
 	}
+}
+
+// Two passes at once must not race on the hotKey counters or double-decrement hotN.
+func TestPrewarmConcurrentPasses(t *testing.T) {
+	p := &fakeProv{name: uniqueName(t, "pw-race"), id: 40}
+	s := newSvc(t, 0, p)
+	for i := 0; i < 5; i++ {
+		s.Lookup(context.Background(), "hot", "")
+	}
+	var wg sync.WaitGroup
+	for g := 0; g < 4; g++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := 0; i < 100; i++ {
+				s.prewarm(time.Now())
+			}
+		}()
+	}
+	wg.Wait()
 }
 
 func TestPeek(t *testing.T) {
