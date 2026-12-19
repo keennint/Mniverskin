@@ -279,7 +279,8 @@ func TestSameHostClientAllowsSameHostRedirect(t *testing.T) {
 	// Parse the test server URL to get the actual host
 	targetURL, _ := url.Parse(target.URL)
 
-	// Server that redirects to itself
+	// Server that redirects to a different server on the pinned host: the
+	// redirect itself must be allowed (the first hop's host is irrelevant).
 	redirectSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Location", target.URL)
 		w.WriteHeader(http.StatusFound)

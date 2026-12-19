@@ -113,9 +113,8 @@ func (s *Site) fetchCSL(ctx context.Context, player string) (*skin.Skin, error) 
 
 // parseCSL picks the first non-empty skin entry in "skins" (CustomSkinLoader keeps
 // the first skin model it meets) and falls back to the legacy "skin" field.
-// Hashes must be hex so they cannot alter the texture path. Top-level field
-// names match case-insensitively, as encoding/json struct decoding did before
-// this became a map lookup.
+// Hashes must be hex so they cannot alter the texture path. The legacy "skin"
+// field matches case-insensitively, as the old struct decoding did.
 func parseCSL(b []byte) (hash string, slim bool) {
 	var top map[string]json.RawMessage
 	if json.Unmarshal(b, &top) != nil {
