@@ -48,7 +48,9 @@ func TestValidation(t *testing.T) {
 }
 
 func TestFrameOptions(t *testing.T) {
-	h := handler(t, 0)
+	// Offline provider so the /avatar/ branch makes no network I/O.
+	provider.Register(steveProv{name: "apitest-frame-options"})
+	h := handlerCfg(t, config.Config{Providers: []string{"apitest-frame-options"}, RateLimitPerMinute: 0, RenderConcurrency: 1, RenderMaxQueue: 4})
 	if got := get(h, "/").Header().Get("X-Frame-Options"); got != "deny" {
 		t.Errorf("docs index X-Frame-Options: got %q want deny", got)
 	}
