@@ -31,3 +31,22 @@ func TestTransientErrorsAreUnavailable(t *testing.T) {
 		t.Fatalf("Cape on canceled context: got %v, want ErrUnavailable", err)
 	}
 }
+
+// Oversize must stay ErrTooLarge for both Texture and Cape: it maps to
+// unavailable (short TTL), not "no skin" (negative-cached 120s), and cape
+// callers use ErrTooLarge as the trigger to fall back to the next source.
+func TestOversizedPassthrough(t *testing.T) {
+	c := New("test", time.Second, "")
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Write(make([]byte, skin.MaxTextureBytes+1))
+	}))
+	defer srv.Close()
+
+	ctx := context.Background()
+	if _, err := c.Texture(ctx, srv.URL+"/t.png", false); !errors.Is(err, skin.ErrTooLarge) {
+		t.Fatalf("Texture oversized: got %v, want ErrTooLarge", err)
+	}
+	if _, err := c.Cape(ctx, srv.URL+"/c.png"); !errors.Is(err, skin.ErrTooLarge) {
+		t.Fatalf("Cape oversized: got %v, want ErrTooLarge", err)
+	}
+}
