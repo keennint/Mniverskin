@@ -362,9 +362,10 @@ func SafeTextureClient(timeout time.Duration) *http.Client {
 // server: redirects must stay on host. No dial-time IP block, so private-network
 // instances (self-hosted Blessing Skin sites, Tailscale) keep working.
 //
-// The host compare is exact (an explicit default port like :443 counts as a
-// different host): it fails closed, so a same-site redirect rewritten that way
-// is refused and the provider falls back rather than being fooled.
+// The host compare is case-insensitive (RFC 952/1123). An explicit default port
+// like :443 counts as a different host, which fails closed — a same-site
+// redirect rewritten that way is refused and the provider falls back rather
+// than being fooled.
 //
 // Redirect hops are capped at 2, matching SafeTextureClient's policy (fail-closed).
 func SameHostClient(timeout time.Duration, host string) *http.Client {

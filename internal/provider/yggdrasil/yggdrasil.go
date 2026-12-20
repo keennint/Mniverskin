@@ -132,9 +132,10 @@ func (c *Client) textures(ctx context.Context, id string) (*textureSet, error) {
 }
 
 // sameHost accepts only http(s) texture URLs hosted by the configured server.
+// Host comparison is case-insensitive per RFC 952/1123.
 func (c *Client) sameHost(raw string) (string, bool) {
 	u, err := url.Parse(raw)
-	if err != nil || u.Host != c.host || (u.Scheme != "http" && u.Scheme != "https") {
+	if err != nil || !strings.EqualFold(u.Host, c.host) || (u.Scheme != "http" && u.Scheme != "https") {
 		return "", false
 	}
 	return u.String(), true
