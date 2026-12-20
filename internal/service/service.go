@@ -109,7 +109,12 @@ func newResultCache(maxBytes int64) *cache.Cache[Result] {
 // New builds a service whose default provider order is names.
 func New(names []string) (*Service, error) {
 	var order []provider.Provider
+	seen := map[string]bool{}
 	for _, n := range names {
+		if seen[n] {
+			continue // repeated PROVIDERS entry: first occurrence wins
+		}
+		seen[n] = true
 		p, ok := provider.Get(n)
 		if !ok {
 			return nil, fmt.Errorf("unknown provider %q", n)
