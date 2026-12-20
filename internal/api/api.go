@@ -106,6 +106,7 @@ func headers(next http.Handler) http.Handler {
 		h.Set("Access-Control-Expose-Headers", "X-Skin-Model, ETag, Retry-After")
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("Referrer-Policy", "strict-origin-when-cross-origin")
+		h.Set("X-Frame-Options", "deny")
 		next.ServeHTTP(w, r)
 	})
 }
