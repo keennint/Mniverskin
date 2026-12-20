@@ -232,7 +232,9 @@ func (c *Client) Texture(ctx context.Context, url string, slim bool) (*skin.Skin
 			slog.Warn("texture too large", "source", c.name, "url", url, "err", err)
 			return nil, err
 		}
-		return nil, skin.ErrNotFound
+		// Unknown error (dropped connection, canceled context) is transient:
+		// report unavailable, never a definitive not-found (120s negative cache).
+		return nil, skin.ErrUnavailable
 	}
 	s, err := skin.Decode(b, slim)
 	if err != nil {
