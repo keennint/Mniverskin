@@ -12,7 +12,11 @@ func TestSameHost(t *testing.T) {
 		{"https://LITTLESKIN.CN/textures/x.png", true}, // RFC 952/1123: hostnames are case-insensitive
 		{"http://littleskin.cn/textures/x.png", true},
 		{"https://evil.com/textures/x.png", false},
-		{"https://littleskin.cn:443/textures/x.png", false}, // explicit default port counts as another host (fails closed)
+		// Pin the two classic allowlist-bypass shapes so a refactor from
+		// EqualFold to Contains/HasSuffix fails here instead of in prod.
+		{"https://littleskin.cn@evil.com/textures/x.png", false}, // userinfo prefix: Host is evil.com
+		{"https://littleskin.cn.evil.com/textures/x.png", false}, // suffix spoof
+		{"https://littleskin.cn:443/textures/x.png", false},      // explicit default port counts as another host (fails closed)
 		{"ftp://littleskin.cn/textures/x.png", false},
 		{"", false},
 	}
