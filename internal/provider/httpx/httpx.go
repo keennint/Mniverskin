@@ -292,7 +292,9 @@ func (c *Client) Cape(ctx context.Context, url string) ([]byte, error) {
 		if errors.Is(err, skin.ErrUnavailable) || errors.Is(err, skin.ErrNotFound) {
 			return nil, err
 		}
-		return nil, skin.ErrNotFound
+		// Unknown error (dropped connection, canceled context) is transient:
+		// report unavailable, never a definitive not-found (120s negative cache).
+		return nil, skin.ErrUnavailable
 	}
 	if !skin.ValidCape(b) {
 		return nil, skin.ErrNotFound

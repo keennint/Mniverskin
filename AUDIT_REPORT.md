@@ -114,18 +114,18 @@ return nil, skin.ErrNotFound  // only for truly not-found cases
 
 ---
 
-### #5. **NICE TO HAVE** — Profile response truncation at 64KiB could cause false `ErrNotFound`
+### #5. **DISPROVED** — Profile response truncation at 64KiB could cause false `ErrNotFound`
 **File:** All providers with `1<<16` cap in `GetBytes` calls
 
 **What this is:** Several providers cap profile fetch responses at 64KiB (`1<<16`): yggdrasil, mojang, skmedix, tlauncher, elyby, blessing. Minecraft profiles are typically small (<2KiB), but a very large profile could be truncated.
 
 **Evidence:** All providers use `c.api.GetBytes(ctx, ..., 1<<16)` or equivalent.
 
-**Problem:** Truncation could cause JSON parse failures that map to `ErrNotFound` rather than `ErrUnavailable`, causing false "player not found" errors for players with unusually large profile data.
+**Problem (corrected after review):** The truncation mechanism described here cannot happen. `readCapped` (httpx.go:276-285) reads at most `limit+1` bytes and, when the body exceeds the cap, returns `skin.ErrTooLarge` for the whole response — truncated data never reaches JSON parsing. No false `ErrNotFound` is possible.
 
-**If we skip:** Unlikely to matter in practice (Minecraft profiles are small), but good to document the truncation boundary.
+**If we skip:** Nothing to do. The 64KiB boundary fails fast with `ErrTooLarge` (treated as transient), which is the correct behavior.
 
-**Verdict:** NICE TO HAVE — low risk, document the boundary.
+**Verdict:** DISPROVED — `readCapped` fails whole, never truncated.
 
 ---
 
@@ -133,7 +133,7 @@ return nil, skin.ErrNotFound  // only for truly not-found cases
 **File:** `internal/provider/httpx/httpx.go:196-212`
 
 **Verdict:** Confirmed correct. The mapping in `Get`/`mapStatus` correctly maps:
-- 404/410/204/429 → `skin.ErrNotFound` (recordOk=true)
+- 404/410/204 → `skin.ErrNotFound` (recordOk=true)
 - 429/5xx → `skin.ErrUnavailable` (recordOk=false)
 - 401/403/407/408/425 → `ErrUnavailable`
 - 3xx → `ErrUnavailable`
