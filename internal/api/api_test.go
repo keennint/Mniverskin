@@ -47,6 +47,22 @@ func TestValidation(t *testing.T) {
 	}
 }
 
+func TestFrameOptions(t *testing.T) {
+	// Offline provider so the /avatar/ branch makes no network I/O.
+	provider.Register(steveProv{name: "apitest-frame-options"})
+	h := handlerCfg(t, config.Config{Providers: []string{"apitest-frame-options"}, RateLimitPerMinute: 0, RenderConcurrency: 1, RenderMaxQueue: 4})
+	if got := get(h, "/").Header().Get("X-Frame-Options"); got != "deny" {
+		t.Errorf("docs index X-Frame-Options: got %q want deny", got)
+	}
+	if got := get(h, "/3d/Notch").Header().Get("X-Frame-Options"); got != "" {
+		t.Errorf("/3d/Notch X-Frame-Options: got %q want absent (embeddable)", got)
+	}
+	// /avatar/ is an image endpoint; keep the uniform posture on non-HTML surfaces.
+	if got := get(h, "/avatar/Notch").Header().Get("X-Frame-Options"); got != "deny" {
+		t.Errorf("/avatar/Notch X-Frame-Options: got %q want deny", got)
+	}
+}
+
 func TestRateLimit(t *testing.T) {
 	h := handler(t, 3)
 	for i := 0; i < 3; i++ {
