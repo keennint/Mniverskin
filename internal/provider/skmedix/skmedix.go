@@ -8,7 +8,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"net/url"
-	"strings"
 	"time"
 
 	"skinapi/internal/provider"
@@ -75,8 +74,8 @@ func (s *SKMedix) FetchUUID(ctx context.Context, id string) (*skin.Skin, error) 
 		return nil, skin.ErrNotFound
 	}
 	u, err := url.Parse(payload.Textures.Skin.URL)
-	// Only accept SKMedix texture hosts (case-insensitive per RFC 952/1123).
-	if err != nil || !strings.EqualFold(u.Host, textureHost) {
+	// Only accept SKMedix texture hosts.
+	if err != nil || u.Host != textureHost {
 		return nil, skin.ErrNotFound
 	}
 	return s.tex.Texture(ctx, u.String(), payload.Textures.Skin.Metadata.Model == "slim")
