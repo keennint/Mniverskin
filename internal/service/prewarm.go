@@ -45,7 +45,13 @@ func (s *Service) prewarm(now time.Time) {
 		exp, ok := s.cache.Expiry(key)
 		if ok && h.score.Load() >= prewarmScore && exp.Sub(now) < prewarmWindow {
 			metrics.Inc("prewarm_refreshes_total")
-			s.start(key, h.q, nil)
+			// Keep the cached skin as the fallback so a refresh that hits a provider outage
+			// serves the still-valid copy (degraded) instead of evicting it to "unavailable".
+			var prev *Result
+			if cur, _, got := s.cache.GetStale(key); got && cur.Status == Found {
+				prev = &cur
+			}
+			s.start(key, h.q, prev)
 		}
 		return true
 	})

@@ -24,15 +24,27 @@ type breaker struct {
 type bstate struct {
 	fails int
 	until time.Time // while in the future, the provider is skipped
+	probe bool      // a probe was let through and has not been recorded yet
 }
 
-// allow reports whether provider name may be asked now. After the cooldown one probe is let
-// through; if it fails the circuit re-opens at once.
+// allow reports whether provider name may be asked now. After the cooldown a single probe is
+// let through to test if the provider recovered; while that probe is in flight the provider
+// is skipped, so a queued lookup does not let the whole herd hit it at once.
 func (b *breaker) allow(name string, now time.Time) bool {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	st := b.m[name]
-	return st == nil || !now.Before(st.until)
+	if st == nil {
+		return true
+	}
+	if now.Before(st.until) {
+		return false
+	}
+	if st.probe {
+		return false
+	}
+	st.probe = true
+	return true
 }
 
 func (b *breaker) record(name string, failed bool, now time.Time) {
@@ -47,11 +59,12 @@ func (b *breaker) record(name string, failed bool, now time.Time) {
 		b.m[name] = st
 	}
 	if !failed {
-		st.fails, st.until = 0, time.Time{}
+		st.fails, st.until, st.probe = 0, time.Time{}, false
 		return
 	}
 	st.fails++
 	if st.fails >= breakerFailures {
 		st.until = now.Add(breakerCooldown)
 	}
+	st.probe = false
 }
