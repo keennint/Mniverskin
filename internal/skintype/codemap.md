@@ -17,6 +17,7 @@ Pluggable skin-type contract and registry: image renderers (served at `/{type}/{
   - `Angle(name, min, max)` → `*float64` or `Error`.
   - `ViewMirror()` → `back`, `mirrorLeft` from `?view=front|back` and `?mirror=left|right`.
   - `Layers()` → `Layers{Hat, Jacket, LeftSleeve, RightSleeve, LeftPants, RightPants, AA}` from `hat`, `jacket`, `sleeves`, `pants`, `lsleeve`, `rsleeve`, `lpants`, `rpants` (sleeves/pants act as group defaults) and `aa`/`antialias` (`off|1-4`, default 3).
+- `ComposeBody(s, slim, back, o)` (`body.go`): shared 16k×32k body composition (front/back, slim/classic arms, layer toggles, legacy mirrors, HD scaling, opaque-hat skip) used by `flat` and `styled` renderers.
 
 ## Flow
 

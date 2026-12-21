@@ -16,13 +16,14 @@ import (
 
 // fakeProv answers after delay with err or a skin. Registered once per test under a unique name.
 type fakeProv struct {
-	name  string
-	id    int
-	delay time.Duration
-	err   error
-	cape  []byte
-	calls atomic.Int32
-	fail  atomic.Bool // when set, answers with an outage
+	name      string
+	id        int
+	delay     time.Duration
+	err       error
+	cape      []byte
+	calls     atomic.Int32
+	capeCalls atomic.Int32
+	fail      atomic.Bool // when set, answers with an outage
 }
 
 func (f *fakeProv) Name() string { return f.name }
@@ -43,6 +44,7 @@ func (f *fakeProv) Fetch(ctx context.Context, _ string) (*skin.Skin, error) {
 	return skin.Decode(assets.Steve, false)
 }
 func (f *fakeProv) FetchCape(context.Context, string) ([]byte, error) {
+	f.capeCalls.Add(1)
 	if f.cape == nil {
 		return nil, skin.ErrNotFound
 	}
@@ -111,6 +113,25 @@ func TestStaggerAsksSlowProviderAndNextTogether(t *testing.T) {
 	}
 }
 
+// TestStaggerOverlapsSlowProviders verifies the stagger starts the next provider while
+// the previous slow provider is still in flight, instead of serially summing their delays.
+func TestStaggerOverlapsSlowProviders(t *testing.T) {
+	slow1 := &fakeProv{name: uniqueName(t, "t3b-slow1"), id: 33, delay: 200 * time.Millisecond, err: skin.ErrNotFound}
+	slow2 := &fakeProv{name: uniqueName(t, "t3b-slow2"), id: 34, delay: 200 * time.Millisecond, err: skin.ErrNotFound}
+	hit := &fakeProv{name: uniqueName(t, "t3b-hit"), id: 35}
+	s := newSvc(t, 20*time.Millisecond, slow1, slow2, hit)
+	start := time.Now()
+	r := s.Lookup(context.Background(), "carol2", "")
+	elapsed := time.Since(start)
+	if r.Status != Found || r.Skin.Source != hit.name || hit.calls.Load() != 1 {
+		t.Fatalf("got status=%v source=%v calls=%d", r.Status, r.Skin, hit.calls.Load())
+	}
+	// Overlapping takes about slow1's delay (~200ms); serial would take ~400ms.
+	if elapsed > 320*time.Millisecond {
+		t.Fatalf("slow providers were serialized: elapsed %v, want < 320ms", elapsed)
+	}
+}
+
 func TestAllMissIsNotFound_OutageIsUnavailable(t *testing.T) {
 	a := &fakeProv{name: uniqueName(t, "t4-a"), id: 41, err: skin.ErrNotFound}
 	b := &fakeProv{name: uniqueName(t, "t4-b"), id: 42, err: skin.ErrNotFound}
@@ -134,6 +155,83 @@ func TestCapeLookup(t *testing.T) {
 	}
 	if r := s.LookupCape(context.Background(), "tid:5", ""); r.Status != NotFound {
 		t.Fatalf("tid has no cape, got %v", r.Status)
+	}
+}
+
+func TestCapeAndSkinKeysDoNotCollide(t *testing.T) {
+	const id = 53
+	p := &fakeProv{name: uniqueName(t, "t5-key"), id: id, cape: []byte("PNG")}
+	s := newSvc(t, 0, p)
+	ctx := context.Background()
+
+	// A cached cape for "foo" must not answer a skin lookup for player "cape:foo".
+	if r := s.LookupCape(ctx, "foo", ""); r.Status != Found || string(r.Cape) != "PNG" {
+		t.Fatalf("cape lookup: %+v", r)
+	}
+	r := s.Lookup(ctx, "cape:foo", "")
+	if r.Status != Found || r.Skin == nil {
+		t.Fatalf("skin lookup for cape:foo must not reuse the cape entry, got %+v", r)
+	}
+
+	// The reverse order: a cached skin for "cape:bar" must not answer a cape lookup for "bar".
+	if r := s.Lookup(ctx, "cape:bar", ""); r.Status != Found || r.Skin == nil {
+		t.Fatalf("skin lookup: %+v", r)
+	}
+	if r := s.LookupCape(ctx, "bar", ""); r.Status != Found || string(r.Cape) != "PNG" {
+		t.Fatalf("cape lookup after caching skin for cape:bar: %+v", r)
+	}
+
+	dir := t.TempDir()
+	disk, err := diskcache.Open(dir, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p2 := &fakeProv{name: uniqueName(t, "t5-disk"), id: id, cape: []byte("PNG")}
+	s2 := newSvc(t, 0, p2)
+	s2.SetDisk(disk)
+	if r := s2.LookupCape(ctx, "diskfoo", ""); r.Status != Found {
+		t.Fatalf("disk cape lookup: %+v", r)
+	}
+	if _, _, ok := disk.Get("cape:diskfoo:53"); ok {
+		t.Fatal("cape entry stored under the legacy colliding key")
+	}
+	if _, _, ok := disk.Get(capeKeyPrefix + "diskfoo:53"); !ok {
+		t.Fatal("cape entry not stored under the collision-proof key")
+	}
+	// A fresh service must read the stored cape back from disk without re-querying.
+	s3, err := New([]string{p2.name})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s3.SetDisk(disk)
+	if r := s3.LookupCape(ctx, "diskfoo", ""); r.Status != Found || string(r.Cape) != "PNG" || p2.capeCalls.Load() != 1 {
+		t.Fatalf("stored cape after restart: %+v cape calls=%d", r, p2.capeCalls.Load())
+	}
+}
+
+func TestLegacyDiskEntryIgnored(t *testing.T) {
+	const id = 54
+	dir := t.TempDir()
+	disk, err := diskcache.Open(dir, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Pre-fix entries used magic 'B' and the old "cape:<player>:<order>" key.
+	legacy := append([]byte{'B', byte(Found), 0, 0}, assets.Steve...)
+	if err := disk.Set("cape:foo:54", legacy); err != nil {
+		t.Fatal(err)
+	}
+	p := &fakeProv{name: uniqueName(t, "t5-legacy"), id: id, cape: []byte("PNG")}
+	s := newSvc(t, 0, p)
+	s.SetDisk(disk)
+	ctx := context.Background()
+
+	if r := s.LookupCape(ctx, "foo", ""); r.Status != Found || string(r.Cape) != "PNG" {
+		t.Fatalf("legacy disk entry reused for cape lookup: %+v", r)
+	}
+	r := s.Lookup(ctx, "cape:foo", "")
+	if r.Status != Found || r.Skin == nil || r.Skin.Source != p.name || p.calls.Load() != 1 {
+		t.Fatalf("legacy disk entry reused for skin lookup: %+v calls=%d", r, p.calls.Load())
 	}
 }
 

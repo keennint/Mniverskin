@@ -10,8 +10,10 @@ import (
 
 // ---- disk persistence ----
 
-// Disk entries are binary: magic 'B', status, flags (1 = slim), source length, source, raw PNG.
-const diskMagic = 'B'
+// Disk entries are binary: magic 'C', status, flags (1 = slim), source length, source, raw PNG.
+// The magic was bumped from 'B' so pre-fix entries stored under the old colliding "cape:"
+// keys are ignored instead of being decoded as a skin for a player named "cape:...".
+const diskMagic = 'C'
 
 type diskEntry struct {
 	Status Status
@@ -61,7 +63,7 @@ func (s *Service) diskGet(key string) (Result, time.Duration, bool) {
 		return Result{Status: NotFound}, age, true
 	case e.Status != Found:
 		return Result{}, 0, false
-	case strings.HasPrefix(key, "cape:"):
+	case strings.HasPrefix(key, capeKeyPrefix):
 		return Result{Status: Found, Cape: e.PNG}, age, true
 	}
 	sk, err := skin.Decode(e.PNG, e.Slim)

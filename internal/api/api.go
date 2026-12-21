@@ -240,7 +240,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request, t any, player, si
 // ?default=404 answers 503 instead of claiming the player doesn't exist.
 func (s *Server) resolve(w http.ResponseWriter, r *http.Request, player, priority string) (sk *skin.Skin, degraded, ok bool) {
 	res := s.svc.Lookup(r.Context(), player, priority)
-	if res.Status == service.Found {
+	if res.Status == service.Found && res.Skin != nil {
 		return res.Skin, false, true
 	}
 	if r.URL.Query().Get("default") == "404" {
@@ -260,6 +260,12 @@ func cacheControl(degraded bool) string {
 		return "public, max-age=20"
 	}
 	return "public, max-age=300, s-maxage=900, stale-while-revalidate=600"
+}
+
+// renderKey canonicalizes the path case (player names are case-insensitive) but keeps query
+// case: param names are case-sensitive to handlers, so ?SIZE=64 must not share ?size=64.
+func renderKey(r *http.Request) string {
+	return strings.ToLower(r.URL.Path) + "?" + r.URL.Query().Encode()
 }
 
 func (s *Server) servePage(w http.ResponseWriter, r *http.Request, p skintype.Page, player, priority string) {
@@ -297,7 +303,7 @@ func (s *Server) serveImage(w http.ResponseWriter, r *http.Request, rd skintype.
 		return
 	}
 
-	key := strings.ToLower(r.URL.Path + "?" + r.URL.Query().Encode())
+	key := renderKey(r)
 	if img, ok := s.renders.Get(key); ok && s.renderCurrent(img, player, priority) {
 		d := time.Since(began)
 		metrics.ObservePhase("image:cache_hit", d)
@@ -315,7 +321,10 @@ func (s *Server) serveImage(w http.ResponseWriter, r *http.Request, rd skintype.
 
 	// Iso 3D types can draw the player's cape; nil (cape=0, none, or lookup failure) keeps the skin-only render.
 	if ca, ok := rd.(skintype.CapeAware); ok {
-		if cape := s.capeForRender(r, player, priority); cape != nil {
+		cape, capeDegraded := s.capeForRender(r, player, priority)
+		if capeDegraded {
+			degraded = true
+		} else if cape != nil {
 			if rf, err := ca.PrepareCape(skintype.Params{Q: q}, cape); err == nil {
 				render = rf
 			}

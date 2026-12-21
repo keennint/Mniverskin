@@ -8,7 +8,7 @@ Raw texture pages: `skin` (`/skin/{player}`) and `download` (`/download/{player}
 
 - `init()` registers `page{"skin", false}` and `page{"download", true}`.
 - Implements `skintype.Page`: `Name()`, `NeedsSkin() = true`, `Serve(w, r, player, s)`.
-- `skin`: sets `Content-Type: image/png` and `X-Skin-Model: slim|classic` (from `s.Slim`), writes `s.PNG` (original bytes, HD preserved). Model header lets the 3D viewer choose arm width.
+- `skin`: sets `Content-Type: image/png` and `X-Skin-Model: slim|classic` (from `s.Slim || s.LooksSlim()`, matching `renderPNG`), writes `s.PNG` (original bytes, HD preserved). Model header lets the 3D viewer choose arm width.
 - `download`: same PNG plus `Content-Disposition: attachment; filename="<player>.png"` via `mime.FormatMediaType`.
 
 ## Flow

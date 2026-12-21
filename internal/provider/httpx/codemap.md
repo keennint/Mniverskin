@@ -6,8 +6,8 @@ Shared HTTP client for providers: timeouts, capped reads, retries, status→erro
 
 ## Design
 
-- `Client{name, http, ua, fails, openTil}`; `New(name, timeout, userAgent)` uses a package-level shared `http.Transport` tuned for bursts (512 max idle conns, 64 per host, 90s idle timeout, HTTP/2). `NewWithHTTP` wraps a custom client (tests, TLauncher safe client). Default UA `SkinAPI/1.0`.
-- Local circuit breaker: 5 failed-ish outcomes (`record(false)`) open the client for 30s; successful/known-not-found responses reset `fails`. While open, requests fail immediately with `ErrUnavailable`.
+- `Client{name, http, ua, fails, openTil, probing}`; `New(name, timeout, userAgent)` uses a package-level shared `http.Transport` tuned for bursts (512 max idle conns, 64 per host, 90s idle timeout, HTTP/2). `NewWithHTTP` wraps a custom client (tests, TLauncher safe client). Default UA `SkinAPI/1.0`.
+- Local circuit breaker: while closed (`openTil` zero) every request is admitted concurrently; 5 `record(false)` failures open the client for 30s. After cooldown one probe (`probing`) is admitted; a failed probe reopens immediately, a successful probe closes the circuit. Late results from pre-open requests are ignored while open; context cancellation releases the probe without counting as a failure (`record(probe, ok)` / `release(probe)`). While open, requests fail immediately with `ErrUnavailable`.
 - `Get(ctx, url)`: up to 2 attempts on network error or 5xx, with a 200ms context-aware pause. Status mapping:
   - 429, 5xx → retry (5xx) then `ErrUnavailable`; 401/403/407/408/425/3xx → `ErrUnavailable` (record false).
   - 404/410/204 and other 4xx → `skin.ErrNotFound` (record true).

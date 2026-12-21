@@ -49,23 +49,28 @@ func (s *Server) capeRequest(w http.ResponseWriter, r *http.Request, player stri
 }
 
 // capeForRender decodes the player's cape for iso 3D renders. It returns nil when the
-// request set cape=0, the player has no cape, or lookup/decode fails — those renders
-// are skin-only, exactly like a renderer without cape support.
-func (s *Server) capeForRender(r *http.Request, player, priority string) *image.NRGBA {
+// request set cape=0, the player has no cape, or the cape cannot be decoded — those
+// renders are skin-only, exactly like a renderer without cape support. degraded is
+// true when a cape source was unavailable, so the capless render must not be cached
+// as if it were the player's permanent appearance.
+func (s *Server) capeForRender(r *http.Request, player, priority string) (cape *image.NRGBA, degraded bool) {
 	if !(skintype.Params{Q: r.URL.Query()}.Flag("cape", true)) {
-		return nil
+		return nil, false
 	}
 	res := s.svc.LookupCape(r.Context(), player, priority)
+	if res.Status == service.Unavailable {
+		return nil, true
+	}
 	if res.Status != service.Found || !skin.ValidCape(res.Cape) {
-		return nil
+		return nil, false
 	}
 	src, err := png.Decode(bytes.NewReader(res.Cape))
 	if err != nil {
-		return nil
+		return nil, false
 	}
 	full := imgutil.New(src.Bounds().Dx(), src.Bounds().Dy())
 	draw.Draw(full, full.Rect, src, src.Bounds().Min, draw.Src)
-	return full
+	return full, false
 }
 
 // serveCape serves the raw cape texture: /cape/{player}.
@@ -81,6 +86,7 @@ func (s *Server) serveCape(w http.ResponseWriter, r *http.Request, player string
 
 // serveCapeFront draws the outside of the cape scaled to a height of size: /capefront/{player}[/{size}].
 func (s *Server) serveCapeFront(w http.ResponseWriter, r *http.Request, player, sizeSeg string) {
+	s.applyPlayerParams(r, player)
 	size := 160
 	raw := sizeSeg
 	if raw == "" {
@@ -94,7 +100,7 @@ func (s *Server) serveCapeFront(w http.ResponseWriter, r *http.Request, player, 
 		}
 		size = n
 	}
-	key := strings.ToLower(r.URL.Path + "?" + r.URL.Query().Encode())
+	key := renderKey(r)
 	if img, ok := s.renders.Get(key); ok {
 		writeImage(w, r, img, false)
 		return

@@ -2,7 +2,7 @@
 
 ## Responsibility
 
-Self-hosted Minecraft skin rendering API in Go (`module skinapi`, Go 1.26). Resolves a player name/UUID/texture id across pluggable skin providers, caches results in memory and on disk, and renders PNG skin types (avatar, bust, body, pfp, 3D/iso, mini, drops, raw skin/cape) plus an interactive 3D viewer and an embedded docs/playground site. No external database; single static binary.
+Self-hosted Minecraft skin rendering API in Go (`module skinapi`, Go 1.27.5). Resolves a player name/UUID/texture id across pluggable skin providers, caches results in memory and on disk, and renders PNG skin types (avatar, bust, body, pfp, 3D/iso, mini, drops, raw skin/cape) plus an interactive 3D viewer and an embedded docs/playground site. No external database; single static binary.
 
 ## Root Assets
 

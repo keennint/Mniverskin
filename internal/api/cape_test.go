@@ -9,6 +9,7 @@ import (
 	"image/png"
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"skinapi/internal/assets"
@@ -93,6 +94,34 @@ func TestCapeEndpoints(t *testing.T) {
 	}
 }
 
+func TestCapeFrontPlayerParamSize(t *testing.T) {
+	h := capeHandler(t)
+	// Param names are case-sensitive, so ?SIZE=100 is ignored and renders the
+	// default 160px; it must not poison the cache key for ?size=100.
+	upper := get(h, "/capefront/caped?SIZE=100")
+	var uimg image.Image
+	var uerr error
+	if upper.Code == http.StatusOK {
+		uimg, uerr = png.Decode(bytes.NewReader(upper.Body.Bytes()))
+	}
+	if upper.Code != http.StatusOK || uerr != nil || uimg.Bounds().Dy() != 160 {
+		t.Fatalf("?SIZE=100 should render the default 160px, got code=%d bounds=%v err=%v", upper.Code, uimg, uerr)
+	}
+	exc := get(h, "/capefront/caped?@caped.size=100")
+	if exc.Code != http.StatusOK {
+		t.Fatalf("capefront with player param: got %d", exc.Code)
+	}
+	img, err := png.Decode(bytes.NewReader(exc.Body.Bytes()))
+	if err != nil || img.Bounds().Dy() != 100 {
+		t.Fatalf("capefront with @param size=100: bounds=%v err=%v, want height 100", img.Bounds(), err)
+	}
+	plain := get(h, "/capefront/caped?size=100")
+	if plain.Code != http.StatusOK || plain.Header().Get("ETag") != exc.Header().Get("ETag") {
+		t.Fatalf("plain size=100 should match the player-param render: code=%d etag=%q want %q",
+			plain.Code, plain.Header().Get("ETag"), exc.Header().Get("ETag"))
+	}
+}
+
 func TestProvidersAndMetrics(t *testing.T) {
 	h := capeHandler(t)
 	get(h, "/cape/caped") // makes the provider show up in the stats
@@ -149,5 +178,57 @@ func TestIsoCapeWiring(t *testing.T) {
 	}
 	if bytes.Equal(caped.Body.Bytes(), plain.Body.Bytes()) {
 		t.Fatal("cape must change the render")
+	}
+}
+
+type flakyCapeProv struct {
+	name string
+	fail atomic.Bool
+}
+
+func (p *flakyCapeProv) Name() string { return p.name }
+func (*flakyCapeProv) ID() int        { return 83 }
+func (*flakyCapeProv) Fetch(context.Context, string) (*skin.Skin, error) {
+	return skin.Decode(assets.Steve, false)
+}
+func (p *flakyCapeProv) FetchCape(context.Context, string) ([]byte, error) {
+	if p.fail.Load() {
+		return nil, skin.ErrUnavailable
+	}
+	return assets.Steve, nil
+}
+
+func TestIsoCapeOutageDegradesAndDoesNotCache(t *testing.T) {
+	p := &flakyCapeProv{name: "apitest-flaky-cape"}
+	p.fail.Store(true)
+	provider.Register(p)
+	cfg := config.Config{Providers: []string{p.name}, RateLimitPerMinute: 0, RenderConcurrency: 1, RenderMaxQueue: 4}
+	svc, err := service.New(cfg.Providers)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := New(cfg, svc)
+
+	first := get(h, "/isobody/caped")
+	if first.Code != http.StatusOK {
+		t.Fatalf("outage render: got %d, want 200", first.Code)
+	}
+	if got := first.Header().Get("Cache-Control"); got != cacheControl(true) {
+		t.Fatalf("cape outage must mark the render degraded, got Cache-Control %q", got)
+	}
+	second := get(h, "/isobody/caped")
+	if strings.Contains(second.Header().Get("Server-Timing"), "cache;dur=") {
+		t.Fatal("capless render during a cape outage was cached")
+	}
+
+	// Once the cape is available again, a fresh player's caped render caches normally.
+	p.fail.Store(false)
+	live := get(h, "/isobody/capedfresh")
+	if live.Code != http.StatusOK || live.Header().Get("Cache-Control") != cacheControl(false) {
+		t.Fatalf("healthy caped render: code=%d Cache-Control=%q", live.Code, live.Header().Get("Cache-Control"))
+	}
+	again := get(h, "/isobody/capedfresh")
+	if !strings.Contains(again.Header().Get("Server-Timing"), "cache;dur=") {
+		t.Fatal("healthy caped render should be cached")
 	}
 }
