@@ -16,11 +16,11 @@ import (
 
 // fakeProv answers after delay with err or a skin. Registered once per test under a unique name.
 type fakeProv struct {
-	name  string
-	id    int
-	delay time.Duration
-	err   error
-	cape  []byte
+	name      string
+	id        int
+	delay     time.Duration
+	err       error
+	cape      []byte
 	calls     atomic.Int32
 	capeCalls atomic.Int32
 	fail      atomic.Bool // when set, answers with an outage

@@ -186,8 +186,8 @@ type flakyCapeProv struct {
 	fail atomic.Bool
 }
 
-func (p *flakyCapeProv) Name() string            { return p.name }
-func (*flakyCapeProv) ID() int                   { return 83 }
+func (p *flakyCapeProv) Name() string { return p.name }
+func (*flakyCapeProv) ID() int        { return 83 }
 func (*flakyCapeProv) Fetch(context.Context, string) (*skin.Skin, error) {
 	return skin.Decode(assets.Steve, false)
 }
