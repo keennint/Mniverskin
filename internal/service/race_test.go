@@ -198,6 +198,32 @@ func TestCapeAndSkinKeysDoNotCollide(t *testing.T) {
 	}
 }
 
+func TestLegacyDiskEntryIgnored(t *testing.T) {
+	const id = 54
+	dir := t.TempDir()
+	disk, err := diskcache.Open(dir, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Pre-fix entries used magic 'B' and the old "cape:<player>:<order>" key.
+	legacy := append([]byte{'B', byte(Found), 0, 0}, assets.Steve...)
+	if err := disk.Set("cape:foo:54", legacy); err != nil {
+		t.Fatal(err)
+	}
+	p := &fakeProv{name: uniqueName(t, "t5-legacy"), id: id, cape: []byte("PNG")}
+	s := newSvc(t, 0, p)
+	s.SetDisk(disk)
+	ctx := context.Background()
+
+	if r := s.LookupCape(ctx, "foo", ""); r.Status != Found || string(r.Cape) != "PNG" {
+		t.Fatalf("legacy disk entry reused for cape lookup: %+v", r)
+	}
+	r := s.Lookup(ctx, "cape:foo", "")
+	if r.Status != Found || r.Skin == nil || r.Skin.Source != p.name || p.calls.Load() != 1 {
+		t.Fatalf("legacy disk entry reused for skin lookup: %+v calls=%d", r, p.calls.Load())
+	}
+}
+
 func TestDiskCacheSurvivesRestartAndServesStale(t *testing.T) {
 	dir := t.TempDir()
 	disk, err := diskcache.Open(dir, 0)

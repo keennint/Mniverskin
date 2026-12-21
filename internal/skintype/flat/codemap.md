@@ -6,7 +6,7 @@
 
 ## Design
 
-- Shared helpers: `part(s, x,y,w,h, hx,hy)` crops a region at HD scale `s.K` and composites its overlay layer (hat/jacket/sleeve/pants) if in bounds; `on(enabled, x)` moves disabled overlay coordinates out of range; `hatX` skips the hat overlay when `s.HatFullyOpaque()` detects an opaque legacy hat artifact.
+- Shared helpers: `part(s, x,y,w,h, hx,hy)` crops a region at HD scale `s.K` and composites its overlay layer (hat/jacket/sleeve/pants) if in bounds; `hatX` skips the hat overlay when `s.HatFullyOpaque()` detects an opaque legacy hat artifact.
 - `avatar` (default 64): 8×8 face at (8,8) + hat at (40,8), `Nearest` scaled to size. Ignores `slim`; no params.
 - `body` (default 100): `Prepare` reads `ViewMirror` + `Layers`; `skintype.ComposeBody` composes a 16×32 figure (front or back, classic/slim arm widths, legacy 64×32 handling flipping right limbs, per-layer toggles) then `imgutil.Nearest` to `size/2 × size`; optional `FlipH` for mirror.
 - `bust` (default 100): builds body at width 160, crops top half, scales to size; same params as body.

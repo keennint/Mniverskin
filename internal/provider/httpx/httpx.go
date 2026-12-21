@@ -106,47 +106,65 @@ func pause(ctx context.Context, d time.Duration) bool {
 	}
 }
 
-// allowed admits a request. While the circuit is closed every request is admitted;
-// after a cooldown expires (openTil non-zero and in the past) only one probe runs.
-func (c *Client) allowed() bool {
+// allow admits a request. While the circuit is closed every request is admitted.
+// After a cooldown expires (openTil non-zero and in the past) only one probe runs;
+// probe reports whether this request is that probe.
+func (c *Client) allow() (admitted, probe bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	now := time.Now()
 	if now.Before(c.openTil) {
-		return false // circuit open
+		return false, false // circuit open
 	}
 	if c.openTil.IsZero() {
-		return true // circuit closed
+		return true, false // circuit closed
 	}
 	if c.probing {
-		return false // another probe already in flight
+		return false, false // another probe already in flight
 	}
 	c.probing = true
-	return true
+	return true, true
+}
+
+// allowed reports whether the breaker admits a normal request (used in tests).
+func (c *Client) allowed() bool {
+	ok, probe := c.allow()
+	if probe {
+		c.release(true)
+	}
+	return ok
 }
 
 // release frees a probe slot without counting the attempt as a provider failure
 // (used when the caller's context was cancelled).
-func (c *Client) release() {
+func (c *Client) release(probe bool) {
+	if !probe {
+		return
+	}
 	c.mu.Lock()
 	c.probing = false
 	c.mu.Unlock()
 }
 
-func (c *Client) record(ok bool) {
+func (c *Client) record(probe, ok bool) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if ok {
-		c.fails = 0
+	if probe {
 		c.probing = false
-		c.openTil = time.Time{} // circuit closed
+		if ok {
+			c.fails = 0
+			c.openTil = time.Time{} // circuit closed
+		} else {
+			c.fails = 0
+			c.openTil = time.Now().Add(30 * time.Second) // failed probe re-opens at once
+		}
 		return
 	}
-	probe := c.probing
-	c.probing = false
-	if probe { // a failed probe re-opens at once
+	if !c.openTil.IsZero() {
+		return // circuit opened while this request was in flight: ignore the late result
+	}
+	if ok {
 		c.fails = 0
-		c.openTil = time.Now().Add(30 * time.Second)
 		return
 	}
 	if c.fails++; c.fails >= 5 {
@@ -162,7 +180,8 @@ func unavailable(name, why string) error {
 // Get performs a GET. The caller must close the body. 429 and 5xx become ErrUnavailable;
 // 404 and 204 become ErrNotFound; any other non-2xx is ErrNotFound too.
 func (c *Client) Get(ctx context.Context, url string) (*http.Response, error) {
-	if !c.allowed() {
+	admitted, probe := c.allow()
+	if !admitted {
 		return nil, unavailable(c.name, "circuit open")
 	}
 	// Every admitted request settles exactly once — even on ctx cancel — so a
@@ -171,10 +190,10 @@ func (c *Client) Get(ctx context.Context, url string) (*http.Response, error) {
 	ok, cancelled := false, false
 	defer func() {
 		if cancelled {
-			c.release()
+			c.release(probe)
 			return
 		}
-		c.record(ok)
+		c.record(probe, ok)
 	}()
 	var lastErr error
 	for attempt := 0; attempt < 2; attempt++ {
@@ -285,16 +304,17 @@ func (c *Client) Texture(ctx context.Context, url string, slim bool) (*skin.Skin
 // Do sends a prepared request (e.g. POST) with the same retry, breaker and
 // error mapping as Get, and returns the body capped at limit bytes.
 func (c *Client) Do(req *http.Request, limit int64) ([]byte, error) {
-	if !c.allowed() {
+	admitted, probe := c.allow()
+	if !admitted {
 		return nil, unavailable(c.name, "circuit open")
 	}
 	ok, cancelled := false, false
 	defer func() {
 		if cancelled {
-			c.release()
+			c.release(probe)
 			return
 		}
-		c.record(ok)
+		c.record(probe, ok)
 	}()
 	req.Header.Set("User-Agent", c.ua)
 	resp, err := c.http.Do(req)

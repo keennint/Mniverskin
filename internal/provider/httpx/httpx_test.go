@@ -317,6 +317,66 @@ func TestCancelledDoReleasesProbe(t *testing.T) {
 	}
 }
 
+// TestLateResultsDoNotChangeOpenCircuit verifies success and failure results from
+// requests admitted before the circuit opened neither close it nor extend its cooldown.
+func TestLateResultsDoNotChangeOpenCircuit(t *testing.T) {
+	slowOK, slowFail := make(chan struct{}), make(chan struct{})
+	release := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/slow-ok":
+			close(slowOK)
+			<-release
+			w.WriteHeader(200)
+		case "/slow-fail":
+			close(slowFail)
+			<-release
+			w.WriteHeader(429)
+		default:
+			w.WriteHeader(429)
+		}
+	}))
+	defer srv.Close()
+
+	c := NewWithHTTP("late-result-test", srv.Client())
+	okDone := make(chan error, 1)
+	failDone := make(chan error, 1)
+	go func() {
+		_, err := c.GetBytes(context.Background(), srv.URL+"/slow-ok", 1024)
+		okDone <- err
+	}()
+	go func() {
+		_, err := c.GetBytes(context.Background(), srv.URL+"/slow-fail", 1024)
+		failDone <- err
+	}()
+	<-slowOK
+	<-slowFail
+
+	for i := 0; i < 5; i++ {
+		_, _ = c.GetBytes(context.Background(), srv.URL+"/fail", 1024)
+	}
+	c.mu.Lock()
+	until := c.openTil
+	c.mu.Unlock()
+	if until.IsZero() || !time.Now().Before(until) {
+		t.Fatal("circuit should be open after 5 fast failures")
+	}
+
+	close(release)
+	if err := <-okDone; err != nil {
+		t.Fatalf("slow success request: %v", err)
+	}
+	if err := <-failDone; err == nil {
+		t.Fatal("slow failure request should return an error")
+	}
+	c.mu.Lock()
+	stillOpen, sameUntil := time.Now().Before(c.openTil), c.openTil.Equal(until)
+	c.mu.Unlock()
+	if !stillOpen || !sameUntil {
+		t.Fatalf("late results changed the open circuit: stillOpen=%v sameCooldown=%v", stillOpen, sameUntil)
+	}
+}
+
 func TestIsReservedIP(t *testing.T) {
 	tests := []struct {
 		ip       string

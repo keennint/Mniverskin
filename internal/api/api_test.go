@@ -1,7 +1,9 @@
 package api
 
 import (
+	"bytes"
 	"context"
+	"image/png"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -102,6 +104,33 @@ func (s steveProv) Name() string {
 func (steveProv) ID() int { return 82 }
 func (steveProv) Fetch(context.Context, string) (*skin.Skin, error) {
 	return skin.Decode(assets.Steve, false)
+}
+
+func TestRenderCacheKeyKeepsQueryCase(t *testing.T) {
+	const providerName = "apitest-query-case"
+	provider.Register(steveProv{name: providerName})
+	h := handlerCfg(t, config.Config{Providers: []string{providerName}, RenderConcurrency: 1, RenderMaxQueue: 4})
+
+	first := get(h, "/avatar/Notch?SIZE=128") // unknown uppercase param: default 64px
+	if first.Code != http.StatusOK {
+		t.Fatalf("uppercase query: got %d", first.Code)
+	}
+	img1, err := png.Decode(bytes.NewReader(first.Body.Bytes()))
+	if err != nil || img1.Bounds().Dx() != 64 {
+		t.Fatalf("uppercase query image: bounds=%v err=%v, want width 64", img1.Bounds(), err)
+	}
+
+	second := get(h, "/avatar/Notch?size=128")
+	if second.Code != http.StatusOK {
+		t.Fatalf("lowercase query: got %d", second.Code)
+	}
+	img2, err := png.Decode(bytes.NewReader(second.Body.Bytes()))
+	if err != nil || img2.Bounds().Dx() != 128 {
+		t.Fatalf("?size=128 served stale image from ?SIZE=128: bounds=%v err=%v, want width 128", img2.Bounds(), err)
+	}
+	if strings.Contains(second.Header().Get("Server-Timing"), "cache;dur=") {
+		t.Fatal("?size=128 must not hit the cache entry created by ?SIZE=128")
+	}
 }
 
 func TestTimingsAndServerTiming(t *testing.T) {

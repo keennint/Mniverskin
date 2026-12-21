@@ -27,14 +27,6 @@ func part(s *skin.Skin, x, y, w, h, hx, hy int) *image.NRGBA {
 	return p
 }
 
-// on keeps an overlay coordinate when the layer is enabled, else moves it out of range so part skips it.
-func on(enabled bool, x int) int {
-	if enabled {
-		return x
-	}
-	return 1 << 20
-}
-
 // hatX returns the head overlay x, or an out-of-range value to skip it when the
 // overlay is a legacy opaque-black artifact that would black out the face.
 func hatX(s *skin.Skin, x int) int {

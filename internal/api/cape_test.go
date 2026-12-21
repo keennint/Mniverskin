@@ -94,6 +94,23 @@ func TestCapeEndpoints(t *testing.T) {
 	}
 }
 
+func TestCapeFrontPlayerParamSize(t *testing.T) {
+	h := capeHandler(t)
+	exc := get(h, "/capefront/caped?@caped.size=100")
+	if exc.Code != http.StatusOK {
+		t.Fatalf("capefront with player param: got %d", exc.Code)
+	}
+	img, err := png.Decode(bytes.NewReader(exc.Body.Bytes()))
+	if err != nil || img.Bounds().Dy() != 100 {
+		t.Fatalf("capefront with @param size=100: bounds=%v err=%v, want height 100", img.Bounds(), err)
+	}
+	plain := get(h, "/capefront/caped?size=100")
+	if plain.Code != http.StatusOK || plain.Header().Get("ETag") != exc.Header().Get("ETag") {
+		t.Fatalf("plain size=100 should match the player-param render: code=%d etag=%q want %q",
+			plain.Code, plain.Header().Get("ETag"), exc.Header().Get("ETag"))
+	}
+}
+
 func TestProvidersAndMetrics(t *testing.T) {
 	h := capeHandler(t)
 	get(h, "/cape/caped") // makes the provider show up in the stats
