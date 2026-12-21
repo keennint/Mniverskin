@@ -96,6 +96,17 @@ func TestCapeEndpoints(t *testing.T) {
 
 func TestCapeFrontPlayerParamSize(t *testing.T) {
 	h := capeHandler(t)
+	// Param names are case-sensitive, so ?SIZE=100 is ignored and renders the
+	// default 160px; it must not poison the cache key for ?size=100.
+	upper := get(h, "/capefront/caped?SIZE=100")
+	var uimg image.Image
+	var uerr error
+	if upper.Code == http.StatusOK {
+		uimg, uerr = png.Decode(bytes.NewReader(upper.Body.Bytes()))
+	}
+	if upper.Code != http.StatusOK || uerr != nil || uimg.Bounds().Dy() != 160 {
+		t.Fatalf("?SIZE=100 should render the default 160px, got code=%d bounds=%v err=%v", upper.Code, uimg, uerr)
+	}
 	exc := get(h, "/capefront/caped?@caped.size=100")
 	if exc.Code != http.StatusOK {
 		t.Fatalf("capefront with player param: got %d", exc.Code)

@@ -21,8 +21,9 @@ type fakeProv struct {
 	delay time.Duration
 	err   error
 	cape  []byte
-	calls atomic.Int32
-	fail  atomic.Bool // when set, answers with an outage
+	calls     atomic.Int32
+	capeCalls atomic.Int32
+	fail      atomic.Bool // when set, answers with an outage
 }
 
 func (f *fakeProv) Name() string { return f.name }
@@ -43,6 +44,7 @@ func (f *fakeProv) Fetch(ctx context.Context, _ string) (*skin.Skin, error) {
 	return skin.Decode(assets.Steve, false)
 }
 func (f *fakeProv) FetchCape(context.Context, string) ([]byte, error) {
+	f.capeCalls.Add(1)
 	if f.cape == nil {
 		return nil, skin.ErrNotFound
 	}
@@ -195,6 +197,15 @@ func TestCapeAndSkinKeysDoNotCollide(t *testing.T) {
 	}
 	if _, _, ok := disk.Get(capeKeyPrefix + "diskfoo:53"); !ok {
 		t.Fatal("cape entry not stored under the collision-proof key")
+	}
+	// A fresh service must read the stored cape back from disk without re-querying.
+	s3, err := New([]string{p2.name})
+	if err != nil {
+		t.Fatal(err)
+	}
+	s3.SetDisk(disk)
+	if r := s3.LookupCape(ctx, "diskfoo", ""); r.Status != Found || string(r.Cape) != "PNG" || p2.capeCalls.Load() != 1 {
+		t.Fatalf("stored cape after restart: %+v cape calls=%d", r, p2.capeCalls.Load())
 	}
 }
 
