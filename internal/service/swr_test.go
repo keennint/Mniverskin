@@ -144,6 +144,28 @@ func TestPrewarmRefreshesHotKeyBeforeExpiry(t *testing.T) {
 	}
 }
 
+// A prewarm refresh that hits an outage must keep the still-valid cached skin (served as
+// degraded) instead of replacing it with "unavailable".
+func TestPrewarmKeepsSkinWhenRefreshFails(t *testing.T) {
+	p := &fakeProv{name: "pw-fail", id: 38}
+	s := newSvc(t, 0, p)
+	ctx := context.Background()
+	s.Lookup(ctx, "hot", "")
+	for i := 0; i < 5; i++ {
+		s.Lookup(ctx, "hot", "")
+	}
+	key := "hot:" + orderKey(s.order)
+	r, _, _ := s.cache.GetStale(key)
+	s.cache.Set(key, r, 10*time.Second) // about to expire, so prewarm refreshes it
+	p.fail.Store(true)
+	s.prewarm(time.Now())
+	time.Sleep(100 * time.Millisecond)
+	got, _, ok := s.cache.GetStale(key)
+	if !ok || got.Status != Found {
+		t.Fatalf("a failed refresh must keep serving the cached skin, got status=%v ok=%v", got.Status, ok)
+	}
+}
+
 func TestPrewarmLeavesColdKeysAlone(t *testing.T) {
 	p := &fakeProv{name: "pw-b", id: 38}
 	s := newSvc(t, 0, p)

@@ -44,7 +44,7 @@ func (s *Server) trace(w http.ResponseWriter, r *http.Request) {
 	}
 	out := traceResponse{TraceResult: res}
 	if sk != nil {
-		out.Renders = timeRenders(sk)
+		out.Renders = s.timeRenders(ctx, sk)
 	}
 	writeJSON(w, out)
 }
@@ -64,8 +64,10 @@ type traceResponse struct {
 }
 
 // timeRenders draws every image type once, one after another, so each number is that type's own
-// cost without contention. It measures the render and the PNG encoding, not the scheduler queue.
-func timeRenders(sk *skin.Skin) []renderTiming {
+// cost without contention. Each draw goes through the shared render scheduler, so the timed
+// renders are bounded by the same concurrency and queue as normal requests; under load a type
+// may come back as the queue-full error instead of a measured time.
+func (s *Server) timeRenders(ctx context.Context, sk *skin.Skin) []renderTiming {
 	var out []renderTiming
 	for _, name := range skintype.Names() {
 		v, _ := skintype.Get(name)
@@ -78,7 +80,9 @@ func timeRenders(sk *skin.Skin) []renderTiming {
 		render, err := rd.Prepare(skintype.Params{Q: url.Values{}})
 		var data []byte
 		if err == nil {
-			data, err = renderPNG(rd, render, sk, "", t.Size, 1, 0, 0)
+			data, err = s.sched.run(ctx, "trace:"+name, func() ([]byte, error) {
+				return renderPNG(rd, render, sk, "", t.Size, 1, 0, 0)
+			})
 		}
 		t.Ms = float64(time.Since(start).Microseconds()) / 1000
 		t.Bytes = len(data)

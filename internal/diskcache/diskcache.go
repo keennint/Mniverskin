@@ -87,7 +87,7 @@ func (s *Store) Set(key string, data []byte) error {
 	}
 	s.mu.Lock()
 	s.written += int64(len(data))
-	trim := s.maxBytes > 0 && s.written > s.maxBytes/10
+	trim := s.maxBytes > 0 && s.written > s.maxBytes/20
 	if trim {
 		s.written = 0
 	}
@@ -124,11 +124,11 @@ func (s *Store) trim() {
 		}
 		return nil
 	})
-	if total <= s.maxBytes {
+	target := s.maxBytes / 10 * 9
+	if total <= target {
 		return
 	}
 	sort.Slice(files, func(i, j int) bool { return files[i].mod.Before(files[j].mod) })
-	target := s.maxBytes / 10 * 9
 	for _, x := range files {
 		if total <= target {
 			break
