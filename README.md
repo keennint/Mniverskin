@@ -12,7 +12,7 @@ A self-hosted Minecraft skin rendering API written in Go. Give it a player name 
 ```bash
 docker compose up --build        # http://localhost:8080
 DISABLE_SITE=true docker compose up --build   # API only, no website
-# or, with Go 1.23+
+# or, with Go 1.26+
 go run ./cmd/skinapi
 ```
 

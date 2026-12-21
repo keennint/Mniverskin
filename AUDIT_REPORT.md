@@ -190,3 +190,24 @@ The `?default=404` / degraded skin semantics in `api.go:239-254` also correctly 
 
 ---
 *Report generated from read-only code audit of Mniverskin `skinapi` module (Go 1.26). All findings verified against actual source code.*
+## Addendum (2026-12-21)
+
+Toolchain/dependency follow-up. Items A1–A2 are fixed in the PR that ships this report.
+
+### A1. **FIXED** — Dockerfile builder image vs `go.mod` toolchain mismatch
+**Files:** `Dockerfile:1`, `go.mod:3`, `AGENTS.md`, `README.md`
+
+**What:** The Dockerfile built with `golang:1.23-alpine` while `go.mod` declared `go 1.26.0`; the build only worked through Go's automatic toolchain download (`GOTOOLCHAIN=auto`), re-downloading the go1.26 toolchain on every cold build, and would fail outright under `GOTOOLCHAIN=local`. `AGENTS.md`/`README.md` carried the same stale "Go 1.23" notes.
+
+**Fix:** Pin the builder image to `golang:1.26-alpine`; refresh the doc version notes.
+
+### A2. **DONE** — Dependency versions refreshed to latest
+**Files:** `go.mod`, `go.sum`
+
+**What:** `go` directive `1.23` → `1.26.0`; `golang.org/x/image` `v0.21.0` → `v0.49.0`; `github.com/klauspost/compress` `v1.17.11` → `v1.21.0`. All verified at the latest published versions (Dec 2026).
+
+**Lean note:** `klauspost/compress` is used only by `internal/imgutil/pngenc.go`; it can be replaced by stdlib `compress/zlib`, removing the last third-party dependency.
+
+### A3. **RE-VERIFIED** — deeper-audit candidates from the 2026-12-21 session
+- **Disk-cache trim threshold (real, minor):** `internal/diskcache/diskcache.go:90` trims only when `written > maxBytes/10`, so disk usage can drift up to ~10%+ past `CACHE_MAX_MB`. Lower the trigger to `maxBytes/20` or track the delta per `Set`.
+- **Disproved:** "ISO rasterizer zero-dim panic" — `skin.Decode` rejects widths <64 or not multiple of 64 (`skin.go:54-58`), so a zero-dim texture never reaches `raster.go`; "drops renderer unbounded allocation" — the API clamps `size` to 8..512 (`internal/api/api.go:282`), capping one render at ~1 MB; "breaker/metrics unbounded map growth" — both maps are keyed by provider name, bounded by the provider count (≤9).

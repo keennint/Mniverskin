@@ -1,7 +1,7 @@
 module skinapi
 
-go 1.23
+go 1.26.0
 
-require golang.org/x/image v0.21.0
+require golang.org/x/image v0.49.0
 
-require github.com/klauspost/compress v1.17.11 // indirect
+require github.com/klauspost/compress v1.21.0
