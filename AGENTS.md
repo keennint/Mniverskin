@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Guidance for coding agents working in this repository (module `skinapi`, Go 1.26).
+Guidance for coding agents working in this repository (module `skinapi`, Go 1.27.5).
 
 ## Repository Map
 
