@@ -16,7 +16,7 @@ A self-hosted Minecraft skin rendering API that resolves player names/UUIDs acro
 
 After line-by-line source verification: **no must-fix issues remain**. The earlier provider-collision claim (#1) is disproved by the code, and the singleflight concern (#3) is already handled. One should-fix was found and is fixed in `fix/audit-findings` (#2).
 
-**1 SHOULD FIX** (#2, fixed in this branch) · **2 NICE TO HAVE** (#4, #5) · **7 already-handled or disproved**.
+**1 SHOULD FIX** (#2, fixed in this branch) · **1 NICE TO HAVE** (#4) · **8 already-handled or disproved** (#1, #3, #5–#10).
 
 ---
 
