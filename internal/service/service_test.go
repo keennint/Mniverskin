@@ -60,3 +60,13 @@ func TestResultCacheByteBudget(t *testing.T) {
 		t.Fatalf("newest HD entry should remain")
 	}
 }
+
+func TestNewDedupesRepeatedProviders(t *testing.T) {
+	s, err := New([]string{"mojang", "mojang"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(s.order) != 1 {
+		t.Fatalf("PROVIDERS mojang,mojang: kept %d entries, want 1", len(s.order))
+	}
+}

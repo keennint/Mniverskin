@@ -221,18 +221,27 @@ func (c *Client) GetBytes(ctx context.Context, url string, limit int64) ([]byte,
 	return c.readCapped(resp.Body, limit)
 }
 
+// mapFetchErr maps a GetBytes error for texture endpoints: known errors pass
+// through, oversize warns first. Any unknown error (dropped connection,
+// canceled context) is transient: report unavailable, never a definitive
+// not-found (120s negative cache).
+func (c *Client) mapFetchErr(err error, kind, url string) error {
+	switch {
+	case err == nil, errors.Is(err, skin.ErrUnavailable), errors.Is(err, skin.ErrNotFound):
+		return err
+	case errors.Is(err, skin.ErrTooLarge):
+		slog.Warn(kind+" too large", "source", c.name, "url", url, "err", err)
+		return err
+	default:
+		return skin.ErrUnavailable
+	}
+}
+
 // Texture downloads and validates a skin PNG. A bad texture means "no skin" from this source.
 func (c *Client) Texture(ctx context.Context, url string, slim bool) (*skin.Skin, error) {
 	b, err := c.GetBytes(ctx, url, skin.MaxTextureBytes)
 	if err != nil {
-		if errors.Is(err, skin.ErrUnavailable) || errors.Is(err, skin.ErrNotFound) {
-			return nil, err
-		}
-		if errors.Is(err, skin.ErrTooLarge) {
-			slog.Warn("texture too large", "source", c.name, "url", url, "err", err)
-			return nil, err
-		}
-		return nil, skin.ErrNotFound
+		return nil, c.mapFetchErr(err, "texture", url)
 	}
 	s, err := skin.Decode(b, slim)
 	if err != nil {
@@ -287,10 +296,7 @@ func (c *Client) readCapped(body io.Reader, limit int64) ([]byte, error) {
 func (c *Client) Cape(ctx context.Context, url string) ([]byte, error) {
 	b, err := c.GetBytes(ctx, url, skin.MaxBytes)
 	if err != nil {
-		if errors.Is(err, skin.ErrUnavailable) || errors.Is(err, skin.ErrNotFound) {
-			return nil, err
-		}
-		return nil, skin.ErrNotFound
+		return nil, c.mapFetchErr(err, "cape", url)
 	}
 	if !skin.ValidCape(b) {
 		return nil, skin.ErrNotFound

@@ -81,7 +81,7 @@ Responses carry `Cache-Control` and `ETag` (304 on match). Limits: 120 requests/
 | `PROVIDER_STAGGER_MS` (head start before the next source is asked too) | `300` |
 | `DISABLE_SITE` (`true` serves only the API: no docs page, no `/trace` or `/timings`; `/` returns the JSON index and the 3D viewer still works) | `false` |
 | `LOG_FORMAT` (`json` for structured logs) | text |
-| `TRUST_PROXY` (`true`/`1`/`yes`/`on` enables trusting X-Forwarded-For; anything else off) | `false` |
+| `TRUST_PROXY` (`true`/`1`/`yes`/`on` enables trusting X-Forwarded-For; anything else off; only enable behind a proxy that overwrites X-Forwarded-For — direct exposure lets clients forge rate-limit identities) | `false` |
 | `METRICS_TOKEN` (hides upstream error details on `/providers` and `/trace` unless given as `Authorization: Bearer …` or `?token=`) | _(unset)_ |
 | `TRACE_CONCURRENCY` (max concurrent `/trace` lookups; each bypasses the cache) | `4` |
 
