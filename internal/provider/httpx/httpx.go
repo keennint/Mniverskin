@@ -60,25 +60,29 @@ func isReservedIP(ip net.IP) bool {
 }
 
 type Client struct {
-	name    string
-	http    *http.Client
-	ua      string
-	mu      sync.Mutex
-	fails   int
-	openTil time.Time
-	probing bool // a probe request is in flight after the cooldown
+	name  string
+	http  *http.Client
+	ua    string
+	mu    sync.Mutex
+	fails int
+	// failLimit is how many consecutive failures open the circuit. 10,000 by
+	// design: bursts of legit traffic (100s of lookups) must not trip it, only
+	// a prolonged hard outage should. Tests lower it to trip quickly.
+	failLimit int
+	openTil   time.Time
+	probing   bool // a probe request is in flight after the cooldown
 }
 
 func New(name string, timeout time.Duration, userAgent string) *Client {
 	if userAgent == "" {
 		userAgent = UserAgent
 	}
-	return &Client{name: name, http: &http.Client{Timeout: timeout, Transport: transport.Clone()}, ua: userAgent}
+	return &Client{name: name, http: &http.Client{Timeout: timeout, Transport: transport.Clone()}, ua: userAgent, failLimit: 10000}
 }
 
 // NewWithHTTP wraps an existing http.Client (used in tests).
 func NewWithHTTP(name string, c *http.Client) *Client {
-	return &Client{name: name, http: c, ua: UserAgent}
+	return &Client{name: name, http: c, ua: UserAgent, failLimit: 10000}
 }
 
 // transport is the template every provider clones: each client then owns its own
@@ -167,7 +171,7 @@ func (c *Client) record(probe, ok bool) {
 		c.fails = 0
 		return
 	}
-	if c.fails++; c.fails >= 5 {
+	if c.fails++; c.fails >= c.failLimit {
 		c.openTil = time.Now().Add(30 * time.Second)
 		c.fails = 0
 	}
