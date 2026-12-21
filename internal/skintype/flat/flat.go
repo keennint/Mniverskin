@@ -72,86 +72,12 @@ func (body) Prepare(p skintype.Params) (skintype.RenderFunc, error) {
 		return nil, err
 	}
 	return func(s *skin.Skin, slim bool, size int) *image.NRGBA {
-		img := buildBody(s, size, !back, slim, layers)
+		img := imgutil.Nearest(skintype.ComposeBody(s, slim, back, layers), size/2, size)
 		if mirror {
 			img = imgutil.FlipH(img)
 		}
 		return img
 	}, nil
-}
-
-func buildBody(s *skin.Skin, size int, front, slim bool, o skintype.Layers) *image.NRGBA {
-	is64 := !s.Legacy()
-	k := s.K
-	c := imgutil.New(16*k, 32*k)
-	put := func(dst *image.NRGBA, src image.Image, x, y int) { imgutil.Over(dst, src, x*k, y*k) }
-	aw := 4
-	if slim {
-		aw = 3
-	}
-	pick := func(f, b int) int {
-		if front {
-			return f
-		}
-		return b
-	}
-
-	put(c, part(s, pick(8, 24), 8, 8, 8, on(o.Hat, hatX(s, pick(40, 56))), 8), 4, 0)
-	put(c, part(s, pick(20, 32), 20, 8, 12, on(o.Jacket, pick(20, 32)), 36), 4, 8)
-
-	armOff := 0
-	if slim {
-		armOff = 1
-	}
-	if front {
-		right := part(s, 44, 20, aw, 12, on(o.RightSleeve, 44), 36)
-		var left *image.NRGBA
-		if is64 {
-			left = part(s, 36, 52, aw, 12, on(o.LeftSleeve, 52), 52)
-		} else {
-			left = imgutil.FlipH(right)
-		}
-		put(c, right, armOff, 8)
-		put(c, left, 12, 8)
-	} else {
-		rx, rhx := 52, 52
-		lx, lhx := 44, 60
-		if slim {
-			rx, rhx, lx, lhx = 51, 51, 43, 59
-		}
-		rightBack := part(s, rx, 20, aw, 12, on(o.RightSleeve, rhx), 36)
-		var leftBack *image.NRGBA
-		if is64 {
-			leftBack = part(s, lx, 52, aw, 12, on(o.LeftSleeve, lhx), 52)
-		} else {
-			leftBack = imgutil.FlipH(rightBack)
-		}
-		put(c, leftBack, armOff, 8)
-		put(c, rightBack, 12, 8)
-	}
-
-	if front {
-		rl := part(s, 4, 20, 4, 12, on(o.RightPants, 4), 36)
-		var ll *image.NRGBA
-		if is64 {
-			ll = part(s, 20, 52, 4, 12, on(o.LeftPants, 4), 52)
-		} else {
-			ll = imgutil.FlipH(rl)
-		}
-		put(c, rl, 4, 20)
-		put(c, ll, 8, 20)
-	} else {
-		rl := part(s, 12, 20, 4, 12, on(o.RightPants, 12), 36)
-		var ll *image.NRGBA
-		if is64 {
-			ll = part(s, 28, 52, 4, 12, on(o.LeftPants, 12), 52)
-		} else {
-			ll = imgutil.FlipH(rl)
-		}
-		put(c, ll, 4, 20)
-		put(c, rl, 8, 20)
-	}
-	return imgutil.Nearest(c, size/2, size)
 }
 
 // ---- bust: top half of the body ----
@@ -170,7 +96,7 @@ func (bust) Prepare(p skintype.Params) (skintype.RenderFunc, error) {
 		return nil, err
 	}
 	return func(s *skin.Skin, slim bool, size int) *image.NRGBA {
-		full := buildBody(s, 160, !back, slim, layers)
+		full := imgutil.Nearest(skintype.ComposeBody(s, slim, back, layers), 80, 160)
 		top := imgutil.Crop(full, 0, 0, full.Bounds().Dx(), full.Bounds().Dy()/2)
 		img := imgutil.Nearest(top, size, size)
 		if mirror {

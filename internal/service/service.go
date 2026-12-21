@@ -47,6 +47,9 @@ const (
 	// staleFor is how long past its TTL a healthy result may still be served while it is refreshed in the background.
 	staleFor         = time.Hour
 	resultCacheBytes = 256 << 20
+	// capeKeyPrefix cannot appear in a validated player name, so cape keys never
+	// collide with skin keys for players like "cape:foo".
+	capeKeyPrefix = "cape\x00"
 )
 
 type call struct {
@@ -228,7 +231,7 @@ func (s *Service) LookupCape(ctx context.Context, player, priority string) Resul
 	if id, isUUID := provider.ParseUUID(player); isUUID {
 		player = id
 	}
-	key := "cape:" + strings.ToLower(player) + ":" + orderKey(order)
+	key := capeKeyPrefix + strings.ToLower(player) + ":" + orderKey(order)
 	return s.do(ctx, key, func(ctx context.Context) (Result, bool) { return s.queryCape(ctx, player, order) })
 }
 

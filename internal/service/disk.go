@@ -61,7 +61,7 @@ func (s *Service) diskGet(key string) (Result, time.Duration, bool) {
 		return Result{Status: NotFound}, age, true
 	case e.Status != Found:
 		return Result{}, 0, false
-	case strings.HasPrefix(key, "cape:"):
+	case strings.HasPrefix(key, capeKeyPrefix):
 		return Result{Status: Found, Cape: e.PNG}, age, true
 	}
 	sk, err := skin.Decode(e.PNG, e.Slim)

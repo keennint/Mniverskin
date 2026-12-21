@@ -106,6 +106,8 @@ func pause(ctx context.Context, d time.Duration) bool {
 	}
 }
 
+// allowed admits a request. While the circuit is closed every request is admitted;
+// after a cooldown expires (openTil non-zero and in the past) only one probe runs.
 func (c *Client) allowed() bool {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -113,12 +115,22 @@ func (c *Client) allowed() bool {
 	if now.Before(c.openTil) {
 		return false // circuit open
 	}
-	// cooldown expired: allow a single probe
+	if c.openTil.IsZero() {
+		return true // circuit closed
+	}
 	if c.probing {
 		return false // another probe already in flight
 	}
 	c.probing = true
 	return true
+}
+
+// release frees a probe slot without counting the attempt as a provider failure
+// (used when the caller's context was cancelled).
+func (c *Client) release() {
+	c.mu.Lock()
+	c.probing = false
+	c.mu.Unlock()
 }
 
 func (c *Client) record(ok bool) {
@@ -127,10 +139,16 @@ func (c *Client) record(ok bool) {
 	if ok {
 		c.fails = 0
 		c.probing = false
-		c.openTil = time.Time{} // ensure circuit closed
+		c.openTil = time.Time{} // circuit closed
 		return
 	}
+	probe := c.probing
 	c.probing = false
+	if probe { // a failed probe re-opens at once
+		c.fails = 0
+		c.openTil = time.Now().Add(30 * time.Second)
+		return
+	}
 	if c.fails++; c.fails >= 5 {
 		c.openTil = time.Now().Add(30 * time.Second)
 		c.fails = 0
@@ -147,10 +165,17 @@ func (c *Client) Get(ctx context.Context, url string) (*http.Response, error) {
 	if !c.allowed() {
 		return nil, unavailable(c.name, "circuit open")
 	}
-	// Every admitted request records exactly once — even on ctx cancel — so a
+	// Every admitted request settles exactly once — even on ctx cancel — so a
 	// cancelled probe can never leave the breaker stuck rejecting the provider.
-	ok := false
-	defer func() { c.record(ok) }()
+	// Cancellation releases a probe without counting as an upstream failure.
+	ok, cancelled := false, false
+	defer func() {
+		if cancelled {
+			c.release()
+			return
+		}
+		c.record(ok)
+	}()
 	var lastErr error
 	for attempt := 0; attempt < 2; attempt++ {
 		req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
@@ -161,10 +186,12 @@ func (c *Client) Get(ctx context.Context, url string) (*http.Response, error) {
 		resp, err := c.http.Do(req)
 		if err != nil {
 			if ctx.Err() != nil {
+				cancelled = true
 				return nil, ctx.Err()
 			}
 			lastErr = unavailable(c.name, err.Error())
 			if !pause(ctx, 200*time.Millisecond) {
+				cancelled = true
 				return nil, ctx.Err()
 			}
 			continue
@@ -179,6 +206,7 @@ func (c *Client) Get(ctx context.Context, url string) (*http.Response, error) {
 			if resp.StatusCode >= 500 { // the only class Get retries
 				lastErr = err
 				if !pause(ctx, 200*time.Millisecond) {
+					cancelled = true
 					return nil, ctx.Err()
 				}
 				continue
@@ -260,22 +288,30 @@ func (c *Client) Do(req *http.Request, limit int64) ([]byte, error) {
 	if !c.allowed() {
 		return nil, unavailable(c.name, "circuit open")
 	}
+	ok, cancelled := false, false
+	defer func() {
+		if cancelled {
+			c.release()
+			return
+		}
+		c.record(ok)
+	}()
 	req.Header.Set("User-Agent", c.ua)
 	resp, err := c.http.Do(req)
 	if err != nil {
 		if req.Context().Err() != nil {
+			cancelled = true
 			return nil, req.Context().Err()
 		}
-		c.record(false)
 		return nil, unavailable(c.name, err.Error())
 	}
 	defer resp.Body.Close()
 	err, recordOk := c.mapStatus(resp.StatusCode)
 	if err != nil {
-		c.record(recordOk)
+		ok = recordOk // not-found style is a definitive answer
 		return nil, err
 	}
-	c.record(true)
+	ok = true
 	return c.readCapped(resp.Body, limit)
 }
 

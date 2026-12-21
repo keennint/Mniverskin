@@ -77,7 +77,7 @@ func TestCancelledProbeRecovers(t *testing.T) {
 	for i := 0; i < 5; i++ {
 		_, _ = c.GetBytes(ctx, failSrv.URL, 1024)
 	}
-	c.openTil = time.Time{} // cooldown expired
+	c.openTil = time.Now().Add(-time.Second) // cooldown expired: half-open
 
 	// Probe whose request is cancelled mid-flight.
 	probeCtx, cancel := context.WithCancel(ctx)
@@ -118,16 +118,17 @@ func TestCircuitBreakerSingleProbe(t *testing.T) {
 		t.Fatal("circuit should be open after 5 failures")
 	}
 
-	// Set openTil into the past to simulate cooldown expiry
-	c.openTil = time.Time{} // same package, unexported fields accessible
+	// Set openTil into the past to simulate cooldown expiry (half-open state)
+	c.openTil = time.Now().Add(-time.Second) // same package, unexported fields accessible
 
 	// Now create a NEW server that blocks the first request (probe)
 	// and a NEW client for it - don't reuse connections from the old server
 	probeCh := make(chan struct{})
 	probeReleased := make(chan struct{})
+	var releaseOnce sync.Once
 	probeSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		<-probeCh
-		close(probeReleased)
+		releaseOnce.Do(func() { close(probeReleased) })
 		w.WriteHeader(200)
 	}))
 	defer probeSrv.Close()
@@ -167,14 +168,153 @@ func TestCircuitBreakerSingleProbe(t *testing.T) {
 
 	// Verify concurrent requests work after probe completes
 	var wg sync.WaitGroup
+	errCh := make(chan error, 10)
 	for i := 0; i < 10; i++ {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			_, _ = c.GetBytes(ctx, probeSrv.URL, 1024)
+			if _, err := c.GetBytes(ctx, probeSrv.URL, 1024); err != nil {
+				errCh <- err
+			}
 		}()
 	}
 	wg.Wait()
+	close(errCh)
+	for err := range errCh {
+		t.Fatalf("concurrent request after probe failed: %v", err)
+	}
+}
+
+// TestClosedCircuitAllowsConcurrent verifies a healthy (closed) breaker does not
+// serialize concurrent requests; every request must be admitted at once.
+func TestClosedCircuitAllowsConcurrent(t *testing.T) {
+	const n = 4
+	entered := make(chan struct{}, n)
+	release := make(chan struct{})
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		entered <- struct{}{}
+		<-release
+		w.WriteHeader(200)
+	}))
+	defer srv.Close()
+
+	c := NewWithHTTP("concurrent-test", srv.Client())
+	errCh := make(chan error, n)
+	for i := 0; i < n; i++ {
+		go func() {
+			_, err := c.GetBytes(context.Background(), srv.URL, 1024)
+			errCh <- err
+		}()
+	}
+	deadline := time.After(2 * time.Second)
+	for i := 0; i < n; i++ {
+		select {
+		case <-entered:
+		case <-deadline:
+			close(release)
+			t.Fatalf("only %d/%d concurrent requests reached the server", i, n)
+		}
+	}
+	close(release)
+	for i := 0; i < n; i++ {
+		if err := <-errCh; err != nil {
+			t.Fatalf("concurrent request failed: %v", err)
+		}
+	}
+}
+
+// TestFailedHalfOpenProbeReopens verifies one failed probe re-opens the circuit
+// immediately instead of letting every request retry the provider one by one.
+func TestFailedHalfOpenProbeReopens(t *testing.T) {
+	failSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(500)
+	}))
+	defer failSrv.Close()
+
+	c := NewWithHTTP("reopen-test", failSrv.Client())
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	for i := 0; i < 5; i++ {
+		_, _ = c.GetBytes(ctx, failSrv.URL, 1024)
+	}
+	if c.allowed() {
+		t.Fatal("circuit should be open after 5 failures")
+	}
+	c.openTil = time.Now().Add(-time.Second) // half-open
+	if _, err := c.GetBytes(ctx, failSrv.URL, 1024); err == nil {
+		t.Fatal("expected failed probe error")
+	}
+	if c.allowed() {
+		t.Fatal("a failed probe must re-open the circuit immediately")
+	}
+}
+
+// TestCancelledGetsDoNotCountAsFailure verifies caller cancellation does not
+// trip the shared breaker for other users.
+func TestCancelledGetsDoNotCountAsFailure(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(200)
+	}))
+	defer srv.Close()
+
+	c := NewWithHTTP("cancel-count-test", srv.Client())
+	for i := 0; i < 5; i++ {
+		ctx, cancel := context.WithCancel(context.Background())
+		cancel()
+		if _, err := c.GetBytes(ctx, srv.URL, 1024); err == nil {
+			t.Fatal("expected cancelled request error")
+		}
+	}
+	if c.fails != 0 {
+		t.Fatalf("cancelled requests counted as failures: %d", c.fails)
+	}
+	if _, err := c.GetBytes(context.Background(), srv.URL, 1024); err != nil {
+		t.Fatalf("healthy request failed after cancellations: %v", err)
+	}
+}
+
+// TestCancelledDoReleasesProbe verifies a cancelled Do cannot leave the breaker
+// stuck in the half-open probing state.
+func TestCancelledDoReleasesProbe(t *testing.T) {
+	failSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(500)
+	}))
+	defer failSrv.Close()
+	c := NewWithHTTP("do-cancel-test", failSrv.Client())
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	for i := 0; i < 5; i++ {
+		_, _ = c.GetBytes(ctx, failSrv.URL, 1024)
+	}
+	c.openTil = time.Now().Add(-time.Second) // half-open
+
+	entered := make(chan struct{})
+	hangSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		close(entered)
+		<-r.Context().Done()
+	}))
+	defer hangSrv.Close()
+	reqCtx, cancelReq := context.WithCancel(context.Background())
+	req, err := http.NewRequestWithContext(reqCtx, http.MethodPost, hangSrv.URL, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	done := make(chan error, 1)
+	go func() {
+		_, err := c.Do(req, 1024)
+		done <- err
+	}()
+	<-entered
+	cancelReq()
+	if err := <-done; err == nil {
+		t.Fatal("expected cancelled Do error")
+	}
+	if c.probing {
+		t.Fatal("cancelled Do left probing=true stuck")
+	}
+	if !c.allowed() {
+		t.Fatal("breaker stuck after cancelled Do")
+	}
 }
 
 func TestIsReservedIP(t *testing.T) {

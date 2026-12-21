@@ -37,7 +37,14 @@ func race[T any](ctx context.Context, s *Service, order []provider.Provider, fan
 	}
 	for i, p := range order {
 		go func() {
-			defer close(began[i]) // unblocks i+1 even on early exit
+			beganClosed := false
+			closeBegan := func() {
+				if !beganClosed {
+					close(began[i])
+					beganClosed = true
+				}
+			}
+			defer closeBegan() // unblocks i+1 even on early exit
 			if i > 0 {
 				select {
 				case <-began[i-1]:
@@ -73,6 +80,7 @@ func race[T any](ctx context.Context, s *Service, order []provider.Provider, fan
 				close(failed[i])
 				return
 			}
+			closeBegan() // the provider is starting now, so i+1's stagger timer can start
 			v, err := call(ctx, p)
 			note(ctx, p.Name(), start, err)
 			if !errors.Is(err, errSkip) && ctx.Err() == nil {

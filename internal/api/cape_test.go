@@ -9,6 +9,7 @@ import (
 	"image/png"
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"skinapi/internal/assets"
@@ -149,5 +150,57 @@ func TestIsoCapeWiring(t *testing.T) {
 	}
 	if bytes.Equal(caped.Body.Bytes(), plain.Body.Bytes()) {
 		t.Fatal("cape must change the render")
+	}
+}
+
+type flakyCapeProv struct {
+	name string
+	fail atomic.Bool
+}
+
+func (p *flakyCapeProv) Name() string            { return p.name }
+func (*flakyCapeProv) ID() int                   { return 83 }
+func (*flakyCapeProv) Fetch(context.Context, string) (*skin.Skin, error) {
+	return skin.Decode(assets.Steve, false)
+}
+func (p *flakyCapeProv) FetchCape(context.Context, string) ([]byte, error) {
+	if p.fail.Load() {
+		return nil, skin.ErrUnavailable
+	}
+	return assets.Steve, nil
+}
+
+func TestIsoCapeOutageDegradesAndDoesNotCache(t *testing.T) {
+	p := &flakyCapeProv{name: "apitest-flaky-cape"}
+	p.fail.Store(true)
+	provider.Register(p)
+	cfg := config.Config{Providers: []string{p.name}, RateLimitPerMinute: 0, RenderConcurrency: 1, RenderMaxQueue: 4}
+	svc, err := service.New(cfg.Providers)
+	if err != nil {
+		t.Fatal(err)
+	}
+	h := New(cfg, svc)
+
+	first := get(h, "/isobody/caped")
+	if first.Code != http.StatusOK {
+		t.Fatalf("outage render: got %d, want 200", first.Code)
+	}
+	if got := first.Header().Get("Cache-Control"); got != cacheControl(true) {
+		t.Fatalf("cape outage must mark the render degraded, got Cache-Control %q", got)
+	}
+	second := get(h, "/isobody/caped")
+	if strings.Contains(second.Header().Get("Server-Timing"), "cache;dur=") {
+		t.Fatal("capless render during a cape outage was cached")
+	}
+
+	// Once the cape is available again, a fresh player's caped render caches normally.
+	p.fail.Store(false)
+	live := get(h, "/isobody/capedfresh")
+	if live.Code != http.StatusOK || live.Header().Get("Cache-Control") != cacheControl(false) {
+		t.Fatalf("healthy caped render: code=%d Cache-Control=%q", live.Code, live.Header().Get("Cache-Control"))
+	}
+	again := get(h, "/isobody/capedfresh")
+	if !strings.Contains(again.Header().Get("Server-Timing"), "cache;dur=") {
+		t.Fatal("healthy caped render should be cached")
 	}
 }

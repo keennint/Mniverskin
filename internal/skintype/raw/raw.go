@@ -30,7 +30,7 @@ func (p page) Serve(w http.ResponseWriter, _ *http.Request, player string, s *sk
 	} else {
 		// Lets clients such as the 3D viewer pick the right arm width instead of guessing from pixels.
 		model := "classic"
-		if s.Slim {
+		if s.Slim || s.LooksSlim() {
 			model = "slim"
 		}
 		h.Set("X-Skin-Model", model)
