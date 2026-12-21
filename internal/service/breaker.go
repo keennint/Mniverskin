@@ -10,7 +10,10 @@ import (
 // short cooldown instead of making every lookup wait for it. The skipped lookup is reported
 // as "unavailable", exactly as if the provider had failed, so nothing is cached as a miss.
 const (
-	breakerFailures = 3
+	// 10,000: bursts of legit traffic (hundreds of lookups) must not open the
+	// breaker — only a prolonged hard outage should. Cooldown stays short so a
+	// recovered provider is re-probed quickly.
+	breakerFailures = 10000
 	breakerCooldown = 20 * time.Second
 )
 

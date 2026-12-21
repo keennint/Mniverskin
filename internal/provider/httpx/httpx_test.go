@@ -73,6 +73,7 @@ func TestCancelledProbeRecovers(t *testing.T) {
 	defer close(hang)
 
 	c := NewWithHTTP("cancel-probe", failSrv.Client())
+	c.failLimit = 5 // trip quickly under test
 	ctx := context.Background()
 	for i := 0; i < 5; i++ {
 		_, _ = c.GetBytes(ctx, failSrv.URL, 1024)
@@ -106,6 +107,7 @@ func TestCircuitBreakerSingleProbe(t *testing.T) {
 
 	// Create a client and force 5 failures to open the circuit
 	c := NewWithHTTP("probe-test", failSrv.Client())
+	c.failLimit = 5 // trip quickly under test
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 
@@ -232,6 +234,7 @@ func TestFailedHalfOpenProbeReopens(t *testing.T) {
 	defer failSrv.Close()
 
 	c := NewWithHTTP("reopen-test", failSrv.Client())
+	c.failLimit = 5 // trip quickly under test
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	for i := 0; i < 5; i++ {
@@ -281,6 +284,7 @@ func TestCancelledDoReleasesProbe(t *testing.T) {
 	}))
 	defer failSrv.Close()
 	c := NewWithHTTP("do-cancel-test", failSrv.Client())
+	c.failLimit = 5 // trip quickly under test
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
 	for i := 0; i < 5; i++ {
@@ -339,6 +343,7 @@ func TestLateResultsDoNotChangeOpenCircuit(t *testing.T) {
 	defer srv.Close()
 
 	c := NewWithHTTP("late-result-test", srv.Client())
+	c.failLimit = 5 // trip quickly under test
 	okDone := make(chan error, 1)
 	failDone := make(chan error, 1)
 	go func() {
