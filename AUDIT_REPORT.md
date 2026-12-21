@@ -1,7 +1,7 @@
 # Mniverskin `skinapi` Audit Report
 
 **Repository:** `/data/workspace/Mniverskin` — Go 1.26 Minecraft skin rendering API
-**Total code:** ~9,878 lines across 3 projects (Mniverskin: 29.7M, wt-embeddable-3d: 1.4M, council: recon findings)
+**Total code:** this repo is one Go module (`skinapi`, ~9,970 Go lines including tests at the audited commit)
 **Assumed load:** Many concurrent users accessing public-facing skin API; untrusted attacker-influenced PNGs from third-party providers
 
 ---
