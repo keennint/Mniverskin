@@ -30,30 +30,48 @@ type breaker struct {
 type bstate struct {
 	fails int
 	until time.Time // while in the future, the provider is skipped
-	probe bool      // a probe was let through and has not been recorded yet
+	probe bool      // a half-open probe was let through and has not settled yet
 }
 
-// allow reports whether provider name may be asked now. After the cooldown a single probe is
-// let through to test if the provider recovered; while that probe is in flight the provider
-// is skipped, so a queued lookup does not let the whole herd hit it at once.
-func (b *breaker) allow(name string, now time.Time) bool {
+// allow reports whether provider name may be asked now, and whether this call is the
+// half-open probe after a tripped circuit's cooldown. A closed circuit admits every call;
+// while a probe is in flight the provider is skipped so a queued lookup does not let the
+// whole herd hit a just-recovered source at once.
+func (b *breaker) allow(name string, now time.Time) (allowed, probe bool) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	st := b.m[name]
 	if st == nil {
-		return true
+		return true, false
 	}
 	if now.Before(st.until) {
-		return false
+		return false, false
+	}
+	if st.until.IsZero() {
+		return true, false // circuit closed
 	}
 	if st.probe {
-		return false
+		return false, false // a probe is already in flight
 	}
 	st.probe = true
-	return true
+	return true, true
 }
 
-func (b *breaker) record(name string, failed bool, now time.Time) {
+// release clears an unsettled probe without recording an outcome (the call was skipped or
+// cancelled, so it says nothing about provider health). Without this a released probe would
+// leave the provider skipped forever.
+func (b *breaker) release(name string, probe bool) {
+	if !probe {
+		return
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	if st := b.m[name]; st != nil {
+		st.probe = false
+	}
+}
+
+func (b *breaker) record(name string, probe, failed bool, now time.Time) {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	if b.m == nil {
@@ -64,13 +82,20 @@ func (b *breaker) record(name string, failed bool, now time.Time) {
 		st = &bstate{}
 		b.m[name] = st
 	}
+	if !probe && !st.until.IsZero() {
+		return // circuit opened while this call was in flight: ignore its late result
+	}
 	if !failed {
 		st.fails, st.until, st.probe = 0, time.Time{}, false
+		return
+	}
+	if probe {
+		st.probe = false
+		st.until = now.Add(breakerCooldown) // a failed probe re-opens at once
 		return
 	}
 	st.fails++
 	if st.fails >= breakerFailures {
 		st.until = now.Add(breakerCooldown)
 	}
-	st.probe = false
 }
