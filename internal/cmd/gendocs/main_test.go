@@ -53,6 +53,35 @@ func TestGenerateTypes(t *testing.T) {
 		t.Fatalf("marshal failed: %v", err)
 	}
 
+	// Verify JSON uses camelCase field names (contract for script.js)
+	var allTypes []map[string]any
+	if err := json.Unmarshal(out, &allTypes); err != nil {
+		t.Fatalf("unmarshal for field check failed: %v", err)
+	}
+	if len(allTypes) == 0 {
+		t.Fatal("no types to check")
+	}
+	first := allTypes[0]
+	requiredFields := []string{"id", "name", "size", "desc", "params"}
+	for _, field := range requiredFields {
+		if _, ok := first[field]; !ok {
+			keys := make([]string, 0, len(first))
+			for k := range first {
+				keys = append(keys, k)
+			}
+			t.Errorf("missing required JSON field: %s (got: %v)", field, keys)
+		}
+	}
+	if len(first["params"].([]any)) > 0 {
+		param := first["params"].([]any)[0].(map[string]any)
+		requiredParamFields := []string{"name", "kind", "types", "opts", "min", "max", "step", "def", "vals", "doc"}
+		for _, field := range requiredParamFields {
+			if _, ok := param[field]; !ok {
+				t.Errorf("missing required param JSON field: %s", field)
+			}
+		}
+	}
+
 	// Write to temp file and verify it matches what generator would produce
 	tmpDir := t.TempDir()
 	outPath := filepath.Join(tmpDir, "types.json")

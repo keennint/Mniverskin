@@ -20,8 +20,9 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y jq
       - name: Validate types.json structure
         run: |
-          go run ./internal/cmd/gendocs 2>&1 | grep -v "cwd:|root:|outPath:" || true
-          jq -e '. | length > 0 and all(has("Name") and has("Label") and has("Params"))' internal/site/static/types.json
+          cd internal/site && go run ../cmd/gendocs 2>&1 | grep -v "cwd:|root:|outPath:" || true
+          cd ../..
+          jq -e '. | length > 0 and all(has("id") and has("name") and has("size") and has("desc") and has("params"))' internal/site/static/types.json
       - name: Check for uncommitted changes
         run: git diff --exit-code internal/site/static/types.json
       - name: Run tests
