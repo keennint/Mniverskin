@@ -23,30 +23,6 @@
         "Doc": "Override the detected arm model."
       },
       {
-        "Name": "priority",
-        "Kind": "sel",
-        "Types": [
-          "3d"
-        ],
-        "Opts": [
-          "mojang",
-          "elyby",
-          "tlauncher",
-          "skmedix",
-          "drasl",
-          "blessing",
-          "littleskin",
-          "blessing2",
-          "blessing3"
-        ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "mojang, elyby, tlauncher, skmedix, drasl, blessing, littleskin, blessing2, blessing3",
-        "Doc": "Comma-separated provider priority for skin lookup."
-      },
-      {
         "Name": "bg",
         "Kind": "sel",
         "Types": [
@@ -78,7 +54,7 @@
         "Step": 0,
         "Def": "true",
         "Vals": "true, false",
-        "Doc": "Auto-rotate the figure."
+        "Doc": "Auto-rotate the figure (when no user interaction)."
       },
       {
         "Name": "animation",
@@ -371,7 +347,7 @@
         "Step": 0,
         "Def": "",
         "Vals": "front, back",
-        "Doc": "Which side to show (avatar mirrors horizontally for back view)."
+        "Doc": "Which side to show (back uses different skin pixels; mirror flips horizontally)."
       },
       {
         "Name": "mirror",
@@ -388,7 +364,7 @@
         "Step": 0,
         "Def": "",
         "Vals": "left, right",
-        "Doc": "Mirror the figure (avatar mirrors horizontally)."
+        "Doc": "Mirror the figure (flips horizontally)."
       }
     ]
   },

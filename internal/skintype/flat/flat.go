@@ -76,8 +76,8 @@ func (avatar) Metadata() skintype.RendererMeta {
 			{Name: "x", Kind: "num", Min: -2048, Max: 2048, Types: []string{"avatar"}, Vals: "-2048 to 2048", Doc: "Move the figure horizontally, in pixels."},
 			{Name: "y", Kind: "num", Min: -2048, Max: 2048, Types: []string{"avatar"}, Vals: "-2048 to 2048", Doc: "Move the figure vertically, in pixels."},
 			{Name: "model", Kind: "sel", Opts: []string{"slim", "classic"}, Types: []string{"avatar"}, Vals: "slim, classic", Doc: "Override the detected arm model."},
-			{Name: "view", Kind: "sel", Opts: []string{"front", "back"}, Types: []string{"avatar"}, Vals: "front, back", Doc: "Which side to show (avatar mirrors horizontally for back view)."},
-			{Name: "mirror", Kind: "sel", Opts: []string{"left", "right"}, Types: []string{"avatar"}, Vals: "left, right", Doc: "Mirror the figure (avatar mirrors horizontally)."},
+			{Name: "view", Kind: "sel", Opts: []string{"front", "back"}, Types: []string{"avatar"}, Vals: "front, back", Doc: "Which side to show (back uses different skin pixels; mirror flips horizontally)."},
+			{Name: "mirror", Kind: "sel", Opts: []string{"left", "right"}, Types: []string{"avatar"}, Vals: "left, right", Doc: "Mirror the figure (flips horizontally)."},
 		},
 	}
 }

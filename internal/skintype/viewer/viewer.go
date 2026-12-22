@@ -30,9 +30,8 @@ func (page) Metadata() skintype.RendererMeta {
 		Desc:        "Interactive 3D skin viewer (WebGL).",
 		Params: []skintype.ParamMeta{
 			{Name: "model", Kind: "sel", Opts: []string{"slim", "classic"}, Types: []string{"3d"}, Vals: "slim, classic", Doc: "Override the detected arm model."},
-			{Name: "priority", Kind: "sel", Opts: []string{"mojang", "elyby", "tlauncher", "skmedix", "drasl", "blessing", "littleskin", "blessing2", "blessing3"}, Types: []string{"3d"}, Vals: "mojang, elyby, tlauncher, skmedix, drasl, blessing, littleskin, blessing2, blessing3", Doc: "Comma-separated provider priority for skin lookup."},
 			{Name: "bg", Kind: "sel", Opts: []string{"transparent", "0f172a"}, Types: []string{"3d"}, Vals: "transparent, 0f172a", Doc: "Background color (hex without #) or transparent."},
-			{Name: "rotate", Kind: "sel", Opts: []string{"true", "false"}, Def: "true", Types: []string{"3d"}, Vals: "true, false", Doc: "Auto-rotate the figure."},
+			{Name: "rotate", Kind: "sel", Opts: []string{"true", "false"}, Def: "true", Types: []string{"3d"}, Vals: "true, false", Doc: "Auto-rotate the figure (when no user interaction)."},
 			{Name: "animation", Kind: "sel", Opts: []string{"walk", "run", "idle", "wave", "fly", "crouch"}, Def: "walk", Types: []string{"3d"}, Vals: "walk, run, idle, wave, fly, crouch", Doc: "Animation to play."},
 			{Name: "cape", Kind: "sel", Opts: []string{"true", "false"}, Def: "true", Types: []string{"3d"}, Vals: "true, false", Doc: "Show cape if available."},
 			{Name: "layers", Kind: "layers", Types: []string{"3d"}, Vals: "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants", Doc: "Set to 0 to hide that skin layer."},

@@ -152,12 +152,13 @@
   let PARAMS = [];
 
   function deriveConstants() {
+    // Derive type categories from metadata instead of hardcoding
     IMG = TYPES.filter(t => t.id !== "3d" && t.id !== "skin" && t.id !== "download").map(t => t.id);
-    ISO = TYPES.filter(t => ["3dpfp", "isohead", "isobust", "isobody"].includes(t.id)).map(t => t.id);
-    BODYLIKE = TYPES.filter(t => ["bust", "body", "pfp", "mini", "drops", "avatar"].includes(t.id)).map(t => t.id);
-    AAABLE = [...ISO, "mini", "drops"].filter(t => TYPES.some(x => x.id === t));
-    LAYERED = [...AAABLE, "bust", "body", "pfp"].filter(t => TYPES.some(x => x.id === t));
-    CAPE_TYPES = TYPES.filter(t => ["3dpfp", "isobust", "isobody", "3d"].includes(t.id)).map(t => t.id);
+    ISO = TYPES.filter(t => t.params?.some(p => p.name === "yaw") ?? false).map(t => t.id);
+    BODYLIKE = TYPES.filter(t => t.params?.some(p => ["view", "mirror"].includes(p.name)) ?? false).map(t => t.id);
+    AAABLE = TYPES.filter(t => t.params?.some(p => p.name === "aa") ?? false).map(t => t.id);
+    LAYERED = TYPES.filter(t => t.params?.some(p => p.kind === "layers") ?? false).map(t => t.id);
+    CAPE_TYPES = TYPES.filter(t => t.params?.some(p => p.name === "cape") ?? false).map(t => t.id);
 
     // Merge all params from all types, deduplicate by name+types+kind
     const paramMap = new Map();
@@ -255,7 +256,9 @@
           deriveConstants();
         }
       }
-    } catch {}
+    } catch (err) {
+      console.warn("[skinapi] failed to load /types.json, using fallback:", err);
+    }
   }
 
   /* ---------- tabs ---------- */
