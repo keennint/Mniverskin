@@ -48,8 +48,15 @@ func (avatar) Prepare(p skintype.Params) (skintype.RenderFunc, error) {
 		return nil, err
 	}
 	return func(s *skin.Skin, _ bool, size int) *image.NRGBA {
-		img := imgutil.Nearest(part(s, 8, 8, 8, 8, hatX(s, 40), 8), size, size)
-		if back || mirror {
+		// Front face at (8,8), back face at (24,8). Hat front at (40,8), back at (56,8).
+		faceX := 8
+		hatXPos := 40
+		if back {
+			faceX = 24
+			hatXPos = 56
+		}
+		img := imgutil.Nearest(part(s, faceX, 8, 8, 8, hatX(s, hatXPos), 8), size, size)
+		if mirror {
 			img = imgutil.FlipH(img)
 		}
 		return img

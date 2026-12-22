@@ -19,7 +19,7 @@
 
   /* ---------- API description (single source of truth for docs and playground) ---------- */
   const TYPES = [
-    { id: "avatar", name: "Avatar", size: 64, desc: "Front of the head with the hat layer." },
+    { id: "avatar", name: "Avatar", size: 64, desc: "Front of the head with the hat layer. Use ?view=back for the back of the head." },
     { id: "bust", name: "Bust", size: 100, desc: "Head and shoulders, second layer included." },
     { id: "body", name: "Body", size: 100, desc: "Full body, front or back." },
     { id: "pfp", name: "Profile picture", size: 128, desc: "Styled profile picture." },
@@ -28,7 +28,7 @@
     { id: "isobust", name: "Isometric bust", size: 256, desc: "Bust in isometric projection." },
     { id: "isobody", name: "Isometric body", size: 256, desc: "Body in isometric projection." },
     { id: "mini", name: "Mini", size: 128, desc: "Chibi figure with toggleable layers." },
-    { id: "drops", name: "2D only", size: 128, desc: "Figure with a drop shadow (flat 2D render)." },
+    { id: "drops", name: "Drops", size: 128, desc: "Figure with a drop shadow (2D only flat render)." },
   ];
   const IMG = TYPES.map(t => t.id);
   const ISO = ["3dpfp", "isohead", "isobust", "isobody"];
@@ -121,8 +121,8 @@
     // Brace-block exceptions (@Name{k=v}) are bare query keys with an empty value.
     for (const [k, v] of Object.entries(query)) if (v != null && (v !== "" || k.includes("{"))) u.set(k, v);
     const s = u.toString();
-    // Decode @ and braces for display (URLSearchParams encodes them as %40, %7B, %7D)
-    return `${base}/${type}/${encodeURIComponent(user)}${s ? "?" + s.replace(/%40/g, "@").replace(/%7B/g, "{").replace(/%7D/g, "}") : ""}`;
+    // Keep @ decoded for readability; keep braces encoded (%7B/%7D) so copied URLs work through proxies/browsers
+    return `${base}/${type}/${encodeURIComponent(user)}${s ? "?" + s.replace(/%40/g, "@") : ""}`;
   }
 
   /* ---------- tabs ---------- */

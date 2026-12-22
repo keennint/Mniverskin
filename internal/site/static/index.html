@@ -97,7 +97,8 @@
           <p>Give some players different settings than everyone else, in the URL itself. Write <code>@name{param=value,...}</code> after the <code>?</code>. For the player called <code>name</code> (any case) it applies those params; for every other player it is ignored, so one URL template serves everyone:</p>
           <pre class="code" data-copy><code><span data-base></span>/bust/{player}?scale=1&amp;@Notch{type=bust,view=front,size=120}&amp;@jeb_{type=drops,size=82}</code></pre>
           <p>It works with any parameter, including <code>priority</code>, and on images, the 3D viewer, capes and <code>/trace</code>. It must come after the <code>?</code>: an <code>@</code> in the path is part of the name and gives "Invalid username". To give one player a different image type, use <code>@name.type</code> inside a block: <code>/bust/{player}?@Notch{type=body}</code> returns a full body for Notch and a bust for everyone else. Try it in the playground with <b>Exceptions</b>.</p>
-          <p>Blocks concatenate — <code>?@Notch{type=bust}@jeb_{type=drops,size=82}</code> gives Notch a bust and jeb_ a 2D-only render at size 82, everyone else the plain request.</p>
+          <p>Blocks concatenate — <code>?@Notch{type=bust}@jeb_{type=drops,size=82}</code> gives Notch a bust and jeb_ a Drops render at size 82, everyone else the plain request.</p>
+          <p><b>Note:</b> For <code>avatar</code>, <code>view=back</code> shows the back of the head (different skin pixels at 24,8); <code>mirror=left</code> flips the rendered image horizontally. They are distinct.</p>
         </section>
 
         <section id="d-examples">
