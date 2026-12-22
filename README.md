@@ -100,6 +100,18 @@ One busy client (a Discord bot, say) is a single IP to `RATE_LIMIT_PER_MINUTE` �
 
 The Docker image is a static binary on a distroless non-root base. On Railway, a persistent skin cache needs a volume mounted at `/data` and `RAILWAY_RUN_UID=0` so the non-root user can write to it. If `CACHE_DIR` is missing or not writable, the service runs with the in-memory cache only.
 
+### Rendering capacity (plan for bursts)
+
+Flat renderers (avatar, bust, body, pfp, mini, drops) are fast: ~0.4–1.5 ms at 512 px. Iso/3D renderers (isohead, isobody, isobust, 3dpfp) do software 3D rasterization and take ~25–45 ms each at 512 px on a modern core — 30–90× slower. Under a burst of 3D requests the render queue fills and the server returns 503 with `Retry-After: 1`.
+
+Tune for your traffic:
+
+- `RENDER_MAX_CONCURRENCY` (default CPU count): how many renders run in parallel. Lower it if 3D bursts saturate CPU and starve flat renders.
+- `RENDER_MAX_QUEUE` (default 16× concurrency): max waiting requests before 503. Increase it to absorb spikes, or decrease it to shed load faster.
+- On single- or dual-core deployments, consider `RENDER_MAX_CONCURRENCY=1` and a small queue to keep latency predictable.
+
+Flat and 3D renders share the same queue. If you expect heavy 3D traffic, dedicate a separate deployment with its own queue, or cap 3D max size via a reverse proxy.
+
 ## Project layout
 
 ```
