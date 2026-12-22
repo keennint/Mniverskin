@@ -41,7 +41,7 @@ type Result struct {
 
 const (
 	hitTTL         = 10 * time.Minute
-	defaultMissTTL = 2 * time.Minute
+	defaultMissTTL = 5 * time.Minute
 	unavailableTTL = 20 * time.Second // short: an outage should be retried soon, but not by every request
 	lookupTimeout  = 25 * time.Second
 	// DefaultStagger is how long a provider gets before the next one is also asked.
@@ -370,6 +370,7 @@ func (s *Service) run(key string, c *call, q func(context.Context) (Result, bool
 		} else {
 			// Flood protection shed this lookup: answer as an outage so the caller
 			// sees the degraded default (or 503/stale), never a provider hammer.
+			metrics.Inc("lookups_shed_total")
 			res = Result{Status: Unavailable}
 		}
 		switch {
