@@ -11,6 +11,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -234,9 +235,18 @@ func (c *Client) Get(ctx context.Context, url string) (*http.Response, error) {
 				ok = true
 				return nil, err
 			}
-			if resp.StatusCode >= 500 { // the only class Get retries
+			// Retry on 429 (rate limit) and 5xx (server errors).
+			if resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= 500 {
 				lastErr = err
-				if !pause(ctx, 200*time.Millisecond) {
+				backoff := 200 * time.Millisecond
+				if resp.StatusCode == http.StatusTooManyRequests {
+					if ra := resp.Header.Get("Retry-After"); ra != "" {
+						if secs, err := strconv.Atoi(ra); err == nil && secs > 0 && secs < 60 {
+							backoff = time.Duration(secs) * time.Second
+						}
+					}
+				}
+				if !pause(ctx, backoff) {
 					cancelled = true
 					return nil, ctx.Err()
 				}

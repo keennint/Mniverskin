@@ -4,11 +4,30 @@ package cache
 
 import (
 	"container/list"
+	"runtime"
 	"sync"
 	"time"
 )
 
-const shardCount = 8 // power of two
+// shardCount returns a power-of-two shard count based on GOMAXPROCS, capped at 256.
+func shardCount() int {
+	n := runtime.GOMAXPROCS(0)
+	if n < 8 {
+		n = 8
+	}
+	// round up to next power of two
+	n--
+	n |= n >> 1
+	n |= n >> 2
+	n |= n >> 4
+	n |= n >> 8
+	n |= n >> 16
+	n++
+	if n > 256 {
+		n = 256
+	}
+	return n
+}
 
 type entry[V any] struct {
 	key  string
@@ -26,7 +45,7 @@ type shard[V any] struct {
 }
 
 type Cache[V any] struct {
-	shards [shardCount]shard[V]
+	shards []shard[V]
 	costOf func(V) int64
 	grace  time.Duration // how long an expired entry stays readable through GetStale
 }
@@ -35,14 +54,15 @@ type Cache[V any] struct {
 func (c *Cache[V]) SetGrace(d time.Duration) { c.grace = d }
 
 // New creates a cache holding at most maxCost in total (split evenly across shards, so a
-// single entry may cost at most maxCost/8). costOf nil means every entry costs 1.
+// single entry may cost at most maxCost/shardCount). costOf nil means every entry costs 1.
 func New[V any](maxCost int64, costOf func(V) int64) *Cache[V] {
 	if costOf == nil {
 		costOf = func(V) int64 { return 1 }
 	}
-	c := &Cache[V]{costOf: costOf}
+	n := shardCount()
+	c := &Cache[V]{shards: make([]shard[V], n), costOf: costOf}
 	for i := range c.shards {
-		c.shards[i] = shard[V]{items: map[string]*list.Element{}, order: list.New(), maxCost: max(1, maxCost/shardCount)}
+		c.shards[i] = shard[V]{items: map[string]*list.Element{}, order: list.New(), maxCost: max(1, maxCost/int64(n))}
 	}
 	return c
 }
@@ -52,7 +72,7 @@ func (c *Cache[V]) shardFor(key string) *shard[V] {
 	for i := 0; i < len(key); i++ {
 		h = (h ^ uint32(key[i])) * 16777619
 	}
-	return &c.shards[h&(shardCount-1)]
+	return &c.shards[h&uint32(len(c.shards)-1)]
 }
 
 func (c *Cache[V]) Get(key string) (V, bool) {

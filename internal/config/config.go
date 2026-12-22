@@ -11,20 +11,21 @@ import (
 )
 
 type Config struct {
-	Addr               string
-	Providers          []string // default provider order
-	RateLimitPerMinute int      // 0 disables
-	RenderConcurrency  int
-	RenderMaxQueue     int
-	TrustProxy         bool   // use the rightmost X-Forwarded-For entry as the client IP
-	CacheDir           string // persistent cache directory; empty disables the disk cache
-	CacheMaxMB         int
-	ProviderStaggerMS  int // head start a provider gets before the next is asked too
-	MissTTLSeconds     int // how long an unknown player is remembered (MISS_TTL_SECONDS, default 300)
-	LogJSON            bool
-	DisableSite        bool   // DISABLE_SITE=true serves only the API: no docs page, no /trace or /timings
-	MetricsToken       string // METRICS_TOKEN: upstream error details on /providers and /trace are visible only with this token
-	TraceConcurrency   int    // TRACE_CONCURRENCY: max concurrent trace renders (default 4)
+	Addr                    string
+	Providers               []string // default provider order
+	RateLimitPerMinute      int      // 0 disables
+	RenderConcurrency       int
+	RenderMaxQueue          int
+	TrustProxy              bool   // use the rightmost X-Forwarded-For entry as the client IP
+	CacheDir                string // persistent cache directory; empty disables the disk cache
+	CacheMaxMB              int
+	ProviderStaggerMS       int // head start a provider gets before the next is asked too
+	MissTTLSeconds          int // how long an unknown player is remembered (MISS_TTL_SECONDS, default 300)
+	LogJSON                 bool
+	DisableSite             bool   // DISABLE_SITE=true serves only the API: no docs page, no /trace or /timings
+	MetricsToken            string // METRICS_TOKEN: upstream error details on /providers and /trace are visible only with this token
+	TraceConcurrency        int    // TRACE_CONCURRENCY: max concurrent trace renders (default 4)
+	RenderRetryAfterSeconds int    // RENDER_RETRY_AFTER_SECONDS: Retry-After value when render queue is full (default 2)
 
 	// Flood protection sized for a busy deployment (hundreds to ~1200 concurrent players
 	// behind one bot IP): the per-IP limiter cannot catch a distributed flood, and the
@@ -51,6 +52,7 @@ func Load() Config {
 		DisableSite:              isTrue(env("DISABLE_SITE", "false")),
 		MetricsToken:             os.Getenv("METRICS_TOKEN"),
 		TraceConcurrency:         max(1, envInt("TRACE_CONCURRENCY", 4)),
+		RenderRetryAfterSeconds:  max(1, envInt("RENDER_RETRY_AFTER_SECONDS", 2)),
 		GlobalRateLimitPerMinute: max(0, envInt("GLOBAL_RATE_LIMIT_PER_MINUTE", 24000)),
 		LookupBudgetPerMinute:    max(0, envInt("LOOKUP_BUDGET_PER_MINUTE", 450)),
 		LookupMaxConcurrent:      max(0, envInt("LOOKUP_MAX_CONCURRENT", 64)),

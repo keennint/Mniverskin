@@ -37,7 +37,7 @@ func BenchmarkRender(b *testing.B) {
 	}
 }
 
-func BenchmarkEncode(b *testing.B) {
+func BenchmarkEncodeStdlib(b *testing.B) {
 	sk, _ := skin.Decode(assets.Steve, false)
 	t, _ := skintype.Get("isobody")
 	f, _ := t.(skintype.Renderer).Prepare(skintype.Params{Q: url.Values{}})
@@ -49,7 +49,7 @@ func BenchmarkEncode(b *testing.B) {
 	}
 }
 
-func BenchmarkEncodeFast(b *testing.B) {
+func BenchmarkEncodeStdlibFast(b *testing.B) {
 	sk, _ := skin.Decode(assets.Steve, false)
 	t, _ := skintype.Get("isobody")
 	f, _ := t.(skintype.Renderer).Prepare(skintype.Params{Q: url.Values{}})
@@ -62,7 +62,8 @@ func BenchmarkEncodeFast(b *testing.B) {
 	}
 }
 
-func BenchmarkEncodeNew(b *testing.B) {
+// BenchmarkEncodePNG benchmarks the production encoder (imgutil.EncodePNG).
+func BenchmarkEncodePNG(b *testing.B) {
 	sk, _ := skin.Decode(assets.Steve, false)
 	t, _ := skintype.Get("isobody")
 	f, _ := t.(skintype.Renderer).Prepare(skintype.Params{Q: url.Values{}})

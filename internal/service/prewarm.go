@@ -9,6 +9,7 @@ import (
 
 // StartPrewarm refreshes popular lookups shortly before they expire, so the next request
 // after expiry is still a cache hit. It stops when ctx ends.
+// Caller MUST call the context cancel func on shutdown, otherwise the goroutine leaks.
 func (s *Service) StartPrewarm(ctx context.Context, every time.Duration) {
 	go func() {
 		t := time.NewTicker(every)
