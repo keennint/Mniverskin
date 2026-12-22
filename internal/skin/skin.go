@@ -115,12 +115,19 @@ func (s *Skin) transparent(x, y, w, h int) bool {
 }
 
 // HatFullyOpaque detects the legacy artifact of an unused hat layer filled with opaque pixels.
+// Checks the front hat region (x=40..47).
 func (s *Skin) HatFullyOpaque() bool {
+	return s.HatFullyOpaqueAt(40)
+}
+
+// HatFullyOpaqueAt checks if the 8x8 hat region at x is fully opaque.
+// x is the hat region's x coordinate (40 for front, 56 for back on 64-wide skin).
+func (s *Skin) HatFullyOpaqueAt(x int) bool {
 	s = s.Base()
 	b := s.Image.Bounds()
 	for y := 8; y < 16; y++ {
-		for x := 40; x < 48; x++ {
-			if x >= b.Dx() || y >= b.Dy() || s.Image.NRGBAAt(x, y).A != 255 {
+		for hx := x; hx < x+8; hx++ {
+			if hx >= b.Dx() || y >= b.Dy() || s.Image.NRGBAAt(hx, y).A != 255 {
 				return false
 			}
 		}
