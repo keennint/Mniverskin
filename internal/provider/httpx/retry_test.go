@@ -13,9 +13,10 @@ import (
 
 // Get retries on 429 (rate limit) and >=500 (server errors). Transport errors also retry.
 // 429 respects Retry-After header. Auth failures, 3xx, and 4xx (except 429) answer at once.
-// Do records the breaker per mapped class without retrying. Attempts and the
-// breaker's fails counter are asserted so a refactor cannot silently change how often
-// an upstream is asked or what counts as an outage (not-found must not trip the circuit).
+// Breaker records outcome of the final attempt: success if any retry succeeds, failure if
+// all retries fail. Attempts and the breaker's fails counter are asserted so a refactor
+// cannot silently change how often an upstream is asked or what counts as an outage
+// (not-found must not trip the circuit).
 func TestGetAttemptsPerStatus(t *testing.T) {
 	cases := []struct {
 		code    int

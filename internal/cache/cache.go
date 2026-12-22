@@ -4,6 +4,7 @@ package cache
 
 import (
 	"container/list"
+	"math/bits"
 	"runtime"
 	"sync"
 	"time"
@@ -16,17 +17,10 @@ func shardCount() int {
 		n = 8
 	}
 	// round up to next power of two
-	n--
-	n |= n >> 1
-	n |= n >> 2
-	n |= n >> 4
-	n |= n >> 8
-	n |= n >> 16
-	n++
 	if n > 256 {
 		n = 256
 	}
-	return n
+	return 1 << bits.Len(uint(n-1))
 }
 
 type entry[V any] struct {

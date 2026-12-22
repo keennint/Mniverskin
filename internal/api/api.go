@@ -235,6 +235,7 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request, t any, player, si
 		return
 	}
 	// applyPlayerParams already called in dispatch before cache key is built.
+	// If a new handler bypasses dispatch, params will not be rewritten — call applyPlayerParams here.
 	priority := r.URL.Query().Get("priority")
 	if _, ok := s.svc.Order(priority); !ok {
 		http.Error(w, priorityHelp, http.StatusBadRequest)

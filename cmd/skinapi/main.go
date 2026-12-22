@@ -33,9 +33,8 @@ func main() {
 	svc.SetStagger(time.Duration(cfg.ProviderStaggerMS) * time.Millisecond)
 	svc.SetAdaptive(true)
 	svc.SetMissTTL(time.Duration(cfg.MissTTLSeconds) * time.Second)
-	pctx, stopPrewarm := context.WithCancel(context.Background())
+	stopPrewarm := svc.StartPrewarm(context.Background(), 15*time.Second)
 	defer stopPrewarm()
-	svc.StartPrewarm(pctx, 15*time.Second)
 	// CacheMaxMB <= 0 disables the disk cache: diskcache.Open would treat it as unlimited.
 	if cfg.CacheDir != "" {
 		if cfg.CacheMaxMB <= 0 {
