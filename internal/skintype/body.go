@@ -35,7 +35,7 @@ func ComposeBody(s *skin.Skin, slim, back bool, o Layers) *image.NRGBA {
 
 	if !back {
 		draw(8, 8, 8, 8, 4, 0, false)
-		if o.Hat && !s.HatFullyOpaque() {
+		if o.Hat && !s.HatFullyOpaqueAt(40) {
 			draw(40, 8, 8, 8, 4, 0, false)
 		}
 		draw(20, 20, 8, 12, 4, 8, false)
@@ -70,7 +70,7 @@ func ComposeBody(s *skin.Skin, slim, back bool, o Layers) *image.NRGBA {
 	}
 
 	draw(24, 8, 8, 8, 4, 0, false)
-	if o.Hat && !s.HatFullyOpaque() {
+	if o.Hat && !s.HatFullyOpaqueAt(56) {
 		draw(56, 8, 8, 8, 4, 0, false)
 	}
 	draw(32, 20, 8, 12, 4, 8, false)

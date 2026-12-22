@@ -31,24 +31,10 @@ func part(s *skin.Skin, x, y, w, h, hx, hy int) *image.NRGBA {
 // overlay at the given x is a legacy opaque-black artifact that would black out the face.
 // x is the hat region's x coordinate (40 for front, 56 for back on 64-wide skin).
 func hatXAt(s *skin.Skin, x int) int {
-	if hatFullyOpaqueAt(s, x) {
+	if s.HatFullyOpaqueAt(x) {
 		return 1 << 20
 	}
 	return x
-}
-
-// hatFullyOpaqueAt checks if the 8x8 hat region at x is fully opaque.
-func hatFullyOpaqueAt(s *skin.Skin, x int) bool {
-	s = s.Base()
-	b := s.Image.Bounds()
-	for y := 8; y < 16; y++ {
-		for hx := x; hx < x+8; hx++ {
-			if hx >= b.Dx() || y >= b.Dy() || s.Image.NRGBAAt(hx, y).A != 255 {
-				return false
-			}
-		}
-	}
-	return true
 }
 
 // ---- avatar: 8x8 face plus hat ----
