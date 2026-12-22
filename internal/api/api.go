@@ -121,15 +121,18 @@ func limit(cfg config.Config, next http.Handler) http.Handler {
 	g := ratelimit.New(cfg.GlobalRateLimitPerMinute)
 	l := ratelimit.New(cfg.RateLimitPerMinute)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		// The deployment-wide ceiling absorbs floods cheaply; per-IP cannot catch
-		// a distributed attack, and busy single-client setups (a Discord bot) need
-		// headroom the per-IP knob would deny them.
-		if !unlimited[r.URL.Path] && !g.Allow("global") {
+		// per-IP first: Allow counts every request it reaches, so denying a flood
+		// here keeps it off the global budget — one loud IP can't 429 everyone
+		// else. The global ceiling then catches what per-IP can't: a distributed
+		// flood that stays under the per-IP cap. Busy single-client setups (a
+		// Discord bot) are bounded by the per-IP knob — raise it, or set it to 0
+		// and rely on the global ceiling.
+		if !unlimited[r.URL.Path] && !l.Allow(clientIP(cfg, r)) {
 			w.Header().Set("Retry-After", "60")
 			http.Error(w, "Too many requests.", http.StatusTooManyRequests)
 			return
 		}
-		if !unlimited[r.URL.Path] && !l.Allow(clientIP(cfg, r)) {
+		if !unlimited[r.URL.Path] && !g.Allow("global") {
 			w.Header().Set("Retry-After", "60")
 			http.Error(w, "Too many requests.", http.StatusTooManyRequests)
 			return

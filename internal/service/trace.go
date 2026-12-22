@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"skinapi/internal/metrics"
 	"skinapi/internal/provider"
 	"skinapi/internal/skin"
 )
@@ -95,6 +96,7 @@ func (s *Service) Trace(ctx context.Context, player, priority string) (TraceResu
 	// without this, a flood of trace requests would hammer the providers
 	// directly, around the protection the budget was added for.
 	if !s.admit() {
+		metrics.Inc("lookups_shed_total") // a shed trace admission is a shed provider-lookup
 		return TraceResult{Player: player, CacheState: state, Status: "unavailable"}, nil
 	}
 	defer s.release()

@@ -14,7 +14,6 @@ import (
 
 	"skinapi/internal/assets"
 	"skinapi/internal/cache"
-	"skinapi/internal/config"
 	"skinapi/internal/diskcache"
 	"skinapi/internal/metrics"
 	"skinapi/internal/provider"
@@ -135,9 +134,10 @@ func New(names []string) (*Service, error) {
 	if err != nil {
 		return nil, fmt.Errorf("bundled default skin: %w", err)
 	}
-	return &Service{order: order, cache: newResultCache(resultCacheBytes), inflight: map[string]*call{}, steve: steve, stagger: DefaultStagger, missTTL: defaultMissTTL,
-		budget: ratelimit.New(config.EnvInt("LOOKUP_BUDGET_PER_MINUTE", 450)),
-		slots:  lookupSlots(config.EnvInt("LOOKUP_MAX_CONCURRENT", 64))}, nil
+	// Flood-protection knobs stay off here: api.New applies the configured values
+	// via SetLookupLimits (the only production constructor path), so a standalone
+	// New is deterministic instead of ambient-env dependent.
+	return &Service{order: order, cache: newResultCache(resultCacheBytes), inflight: map[string]*call{}, steve: steve, stagger: DefaultStagger, missTTL: defaultMissTTL}, nil
 }
 
 // lookupSlots builds the provider-lookup semaphore; 0 disables the bound.
