@@ -16,6 +16,8 @@ jobs:
           go-version: '1.27'
       - name: Generate types.json
         run: go generate ./internal/site
+      - name: Install jq
+        run: sudo apt-get update && sudo apt-get install -y jq
       - name: Validate types.json structure
         run: |
           go run ./internal/cmd/gendocs 2>&1 | grep -v "cwd:|root:|outPath:" || true
