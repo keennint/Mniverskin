@@ -86,6 +86,7 @@ func New(cfg config.Config, svc *service.Service) http.Handler {
 		m.HandleFunc("GET /Oxanium-VF.woff2", func(w http.ResponseWriter, r *http.Request) { site.Serve(w, r, "Oxanium-VF.woff2") })
 		m.HandleFunc("GET /favicon.svg", func(w http.ResponseWriter, r *http.Request) { site.Serve(w, r, "favicon.svg") })
 		m.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, r *http.Request) { site.Serve(w, r, "favicon.svg") })
+		m.HandleFunc("GET /types.json", func(w http.ResponseWriter, r *http.Request) { site.Serve(w, r, "types.json") })
 		m.HandleFunc("GET /trace/{player}", s.trace)
 		m.HandleFunc("GET /timings", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, map[string]any{"phases": metrics.Phases()}) })
 	}
@@ -115,7 +116,7 @@ func headers(next http.Handler) http.Handler {
 }
 
 // unlimited paths are the site itself and the health check; only rendering is rate limited.
-var unlimited = map[string]bool{"/": true, "/health": true, "/styles.css": true, "/script.js": true, "/favicon.svg": true, "/favicon.ico": true, "/skinview3d.bundle.js": true, "/providers": true, "/metrics": true, "/timings": true}
+var unlimited = map[string]bool{"/": true, "/health": true, "/styles.css": true, "/script.js": true, "/favicon.svg": true, "/favicon.ico": true, "/skinview3d.bundle.js": true, "/providers": true, "/metrics": true, "/timings": true, "/types.json": true}
 
 func limit(cfg config.Config, next http.Handler) http.Handler {
 	g := ratelimit.New(cfg.GlobalRateLimitPerMinute)

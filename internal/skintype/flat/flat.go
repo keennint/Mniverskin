@@ -64,6 +64,24 @@ func (avatar) Prepare(p skintype.Params) (skintype.RenderFunc, error) {
 	}, nil
 }
 
+func (avatar) Metadata() skintype.RendererMeta {
+	return skintype.RendererMeta{
+		Name:        "avatar",
+		Label:       "Avatar",
+		DefaultSize: 64,
+		Desc:        "Front of the head with the hat layer. Use ?view=back for the back of the head.",
+		Params: []skintype.ParamMeta{
+			{Name: "size", Kind: "num", Min: 8, Max: 512, Types: []string{"avatar"}, Vals: "8 to 512", Doc: "Output size in pixels (also accepted as a path segment)."},
+			{Name: "scale", Kind: "range", Min: 0.1, Max: 4, Step: 0.1, Def: "1", Types: []string{"avatar"}, Vals: "0.1 to 4", Doc: "Zoom the figure inside the image."},
+			{Name: "x", Kind: "num", Min: -2048, Max: 2048, Types: []string{"avatar"}, Vals: "-2048 to 2048", Doc: "Move the figure horizontally, in pixels."},
+			{Name: "y", Kind: "num", Min: -2048, Max: 2048, Types: []string{"avatar"}, Vals: "-2048 to 2048", Doc: "Move the figure vertically, in pixels."},
+			{Name: "model", Kind: "sel", Opts: []string{"slim", "classic"}, Types: []string{"avatar"}, Vals: "slim, classic", Doc: "Override the detected arm model."},
+			{Name: "view", Kind: "sel", Opts: []string{"front", "back"}, Types: []string{"avatar"}, Vals: "front, back", Doc: "Which side to show (avatar mirrors horizontally for back view)."},
+			{Name: "mirror", Kind: "sel", Opts: []string{"left", "right"}, Types: []string{"avatar"}, Vals: "left, right", Doc: "Mirror the figure (avatar mirrors horizontally)."},
+		},
+	}
+}
+
 // ---- body: full front or back ----
 
 type body struct{}
@@ -86,6 +104,25 @@ func (body) Prepare(p skintype.Params) (skintype.RenderFunc, error) {
 		}
 		return img
 	}, nil
+}
+
+func (body) Metadata() skintype.RendererMeta {
+	return skintype.RendererMeta{
+		Name:        "body",
+		Label:       "Body",
+		DefaultSize: 100,
+		Desc:        "Full body, front or back.",
+		Params: []skintype.ParamMeta{
+			{Name: "size", Kind: "num", Min: 8, Max: 512, Types: []string{"body"}, Vals: "8 to 512", Doc: "Output size in pixels (also accepted as a path segment)."},
+			{Name: "scale", Kind: "range", Min: 0.1, Max: 4, Step: 0.1, Def: "1", Types: []string{"body"}, Vals: "0.1 to 4", Doc: "Zoom the figure inside the image."},
+			{Name: "x", Kind: "num", Min: -2048, Max: 2048, Types: []string{"body"}, Vals: "-2048 to 2048", Doc: "Move the figure horizontally, in pixels."},
+			{Name: "y", Kind: "num", Min: -2048, Max: 2048, Types: []string{"body"}, Vals: "-2048 to 2048", Doc: "Move the figure vertically, in pixels."},
+			{Name: "model", Kind: "sel", Opts: []string{"slim", "classic"}, Types: []string{"body"}, Vals: "slim, classic", Doc: "Override the detected arm model."},
+			{Name: "view", Kind: "sel", Opts: []string{"front", "back"}, Types: []string{"body"}, Vals: "front, back", Doc: "Which side to show."},
+			{Name: "mirror", Kind: "sel", Opts: []string{"left", "right"}, Types: []string{"body"}, Vals: "left, right", Doc: "Mirror the figure."},
+			{Name: "layers", Kind: "layers", Types: []string{"body"}, Vals: "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants", Doc: "Set to 0 to hide that skin layer."},
+		},
+	}
 }
 
 // ---- bust: top half of the body ----
@@ -112,6 +149,25 @@ func (bust) Prepare(p skintype.Params) (skintype.RenderFunc, error) {
 		}
 		return img
 	}, nil
+}
+
+func (bust) Metadata() skintype.RendererMeta {
+	return skintype.RendererMeta{
+		Name:        "bust",
+		Label:       "Bust",
+		DefaultSize: 100,
+		Desc:        "Head and shoulders, second layer included.",
+		Params: []skintype.ParamMeta{
+			{Name: "size", Kind: "num", Min: 8, Max: 512, Types: []string{"bust"}, Vals: "8 to 512", Doc: "Output size in pixels (also accepted as a path segment)."},
+			{Name: "scale", Kind: "range", Min: 0.1, Max: 4, Step: 0.1, Def: "1", Types: []string{"bust"}, Vals: "0.1 to 4", Doc: "Zoom the figure inside the image."},
+			{Name: "x", Kind: "num", Min: -2048, Max: 2048, Types: []string{"bust"}, Vals: "-2048 to 2048", Doc: "Move the figure horizontally, in pixels."},
+			{Name: "y", Kind: "num", Min: -2048, Max: 2048, Types: []string{"bust"}, Vals: "-2048 to 2048", Doc: "Move the figure vertically, in pixels."},
+			{Name: "model", Kind: "sel", Opts: []string{"slim", "classic"}, Types: []string{"bust"}, Vals: "slim, classic", Doc: "Override the detected arm model."},
+			{Name: "view", Kind: "sel", Opts: []string{"front", "back"}, Types: []string{"bust"}, Vals: "front, back", Doc: "Which side to show."},
+			{Name: "mirror", Kind: "sel", Opts: []string{"left", "right"}, Types: []string{"bust"}, Vals: "left, right", Doc: "Mirror the figure."},
+			{Name: "layers", Kind: "layers", Types: []string{"bust"}, Vals: "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants", Doc: "Set to 0 to hide that skin layer."},
+		},
+	}
 }
 
 // ---- pfp: stylized 20x20 pixel-art bust ----
@@ -219,4 +275,23 @@ func (pfp) Prepare(p skintype.Params) (skintype.RenderFunc, error) {
 		}
 		return img
 	}, nil
+}
+
+func (pfp) Metadata() skintype.RendererMeta {
+	return skintype.RendererMeta{
+		Name:        "pfp",
+		Label:       "Profile picture",
+		DefaultSize: 128,
+		Desc:        "Styled profile picture.",
+		Params: []skintype.ParamMeta{
+			{Name: "size", Kind: "num", Min: 8, Max: 512, Types: []string{"pfp"}, Vals: "8 to 512", Doc: "Output size in pixels (also accepted as a path segment)."},
+			{Name: "scale", Kind: "range", Min: 0.1, Max: 4, Step: 0.1, Def: "1", Types: []string{"pfp"}, Vals: "0.1 to 4", Doc: "Zoom the figure inside the image."},
+			{Name: "x", Kind: "num", Min: -2048, Max: 2048, Types: []string{"pfp"}, Vals: "-2048 to 2048", Doc: "Move the figure horizontally, in pixels."},
+			{Name: "y", Kind: "num", Min: -2048, Max: 2048, Types: []string{"pfp"}, Vals: "-2048 to 2048", Doc: "Move the figure vertically, in pixels."},
+			{Name: "model", Kind: "sel", Opts: []string{"slim", "classic"}, Types: []string{"pfp"}, Vals: "slim, classic", Doc: "Override the detected arm model."},
+			{Name: "view", Kind: "sel", Opts: []string{"front", "back"}, Types: []string{"pfp"}, Vals: "front, back", Doc: "Which side to show."},
+			{Name: "mirror", Kind: "sel", Opts: []string{"left", "right"}, Types: []string{"pfp"}, Vals: "left, right", Doc: "Mirror the figure."},
+			{Name: "layers", Kind: "layers", Types: []string{"pfp"}, Vals: "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants", Doc: "Set to 0 to hide that skin layer."},
+		},
+	}
 }

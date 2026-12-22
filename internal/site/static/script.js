@@ -1,10 +1,8 @@
 "use strict";
 /* Skin API docs + playground. Vanilla JS, no dependencies. */
 (() => {
-  const PLAYER = "MegalodonUwU"; // default preview player
-  const NAME_RE = /^[\p{L}\p{N}\-_.!$%^&*()\[\]:;]{1,36}$/u; // letters of any script, as the API accepts
-
-  // One or more concatenated brace blocks as the API accepts them: @Name{k=v,...}@Other{...}.
+  const PLAYER = "MegalodonUwU";
+  const NAME_RE = /^[\p{L}\p{N}\-_.!$%^&*()\[\]:;]{1,36}$/u;
   function braceBlocks(s) {
     let rest = s;
     while (rest) {
@@ -15,48 +13,171 @@
     return s !== "";
   }
   let player = PLAYER;
-  const DEFAULT_BASE = ""; // "" = same origin as this page. Override with ?api=https://host or the header field.
+  const DEFAULT_BASE = "";
 
-  /* ---------- API description (single source of truth for docs and playground) ---------- */
-  const TYPES = [
-    { id: "avatar", name: "Avatar", size: 64, desc: "Front of the head with the hat layer. Use ?view=back for the back of the head." },
-    { id: "bust", name: "Bust", size: 100, desc: "Head and shoulders, second layer included." },
-    { id: "body", name: "Body", size: 100, desc: "Full body, front or back." },
-    { id: "pfp", name: "Profile picture", size: 128, desc: "Styled profile picture." },
-    { id: "3dpfp", name: "3D profile picture", size: 256, desc: "Rendered 3D figure with adjustable camera." },
-    { id: "isohead", name: "Isometric head", size: 256, desc: "Head in isometric projection." },
-    { id: "isobust", name: "Isometric bust", size: 256, desc: "Bust in isometric projection." },
-    { id: "isobody", name: "Isometric body", size: 256, desc: "Body in isometric projection." },
-    { id: "mini", name: "Mini", size: 128, desc: "Chibi figure with toggleable layers." },
-    { id: "drops", name: "Drops", size: 128, desc: "Figure with a drop shadow (2D only flat render)." },
+  /* ---------- Hardcoded fallback (for offline / if /types.json fails) ---------- */
+  const FALLBACK_TYPES = [
+    { id: "avatar", name: "Avatar", size: 64, desc: "Front of the head with the hat layer. Use ?view=back for the back of the head.", params: [
+      { name: "size", kind: "num", min: 8, max: 512, vals: "8 to 512", doc: "Output size in pixels (also accepted as a path segment)." },
+      { name: "scale", kind: "range", min: 0.1, max: 4, step: 0.1, def: "1", vals: "0.1 to 4", doc: "Zoom the figure inside the image." },
+      { name: "x", kind: "num", min: -2048, max: 2048, vals: "-2048 to 2048", doc: "Move the figure horizontally, in pixels." },
+      { name: "y", kind: "num", min: -2048, max: 2048, vals: "-2048 to 2048", doc: "Move the figure vertically, in pixels." },
+      { name: "model", kind: "sel", opts: ["slim", "classic"], vals: "slim, classic", doc: "Override the detected arm model." },
+      { name: "view", kind: "sel", opts: ["front", "back"], vals: "front, back", doc: "Which side to show (avatar mirrors horizontally for back view)." },
+      { name: "mirror", kind: "sel", opts: ["left", "right"], vals: "left, right", doc: "Mirror the figure (avatar mirrors horizontally)." },
+    ]},
+    { id: "bust", name: "Bust", size: 100, desc: "Head and shoulders, second layer included.", params: [
+      { name: "size", kind: "num", min: 8, max: 512, vals: "8 to 512", doc: "Output size in pixels (also accepted as a path segment)." },
+      { name: "scale", kind: "range", min: 0.1, max: 4, step: 0.1, def: "1", vals: "0.1 to 4", doc: "Zoom the figure inside the image." },
+      { name: "x", kind: "num", min: -2048, max: 2048, vals: "-2048 to 2048", doc: "Move the figure horizontally, in pixels." },
+      { name: "y", kind: "num", min: -2048, max: 2048, vals: "-2048 to 2048", doc: "Move the figure vertically, in pixels." },
+      { name: "model", kind: "sel", opts: ["slim", "classic"], vals: "slim, classic", doc: "Override the detected arm model." },
+      { name: "view", kind: "sel", opts: ["front", "back"], vals: "front, back", doc: "Which side to show." },
+      { name: "mirror", kind: "sel", opts: ["left", "right"], vals: "left, right", doc: "Mirror the figure." },
+      { name: "layers", kind: "layers", vals: "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants", doc: "Set to 0 to hide that skin layer." },
+    ]},
+    { id: "body", name: "Body", size: 100, desc: "Full body, front or back.", params: [
+      { name: "size", kind: "num", min: 8, max: 512, vals: "8 to 512", doc: "Output size in pixels (also accepted as a path segment)." },
+      { name: "scale", kind: "range", min: 0.1, max: 4, step: 0.1, def: "1", vals: "0.1 to 4", doc: "Zoom the figure inside the image." },
+      { name: "x", kind: "num", min: -2048, max: 2048, vals: "-2048 to 2048", doc: "Move the figure horizontally, in pixels." },
+      { name: "y", kind: "num", min: -2048, max: 2048, vals: "-2048 to 2048", doc: "Move the figure vertically, in pixels." },
+      { name: "model", kind: "sel", opts: ["slim", "classic"], vals: "slim, classic", doc: "Override the detected arm model." },
+      { name: "view", kind: "sel", opts: ["front", "back"], vals: "front, back", doc: "Which side to show." },
+      { name: "mirror", kind: "sel", opts: ["left", "right"], vals: "left, right", doc: "Mirror the figure." },
+      { name: "layers", kind: "layers", vals: "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants", doc: "Set to 0 to hide that skin layer." },
+    ]},
+    { id: "pfp", name: "Profile picture", size: 128, desc: "Styled profile picture.", params: [
+      { name: "size", kind: "num", min: 8, max: 512, vals: "8 to 512", doc: "Output size in pixels (also accepted as a path segment)." },
+      { name: "scale", kind: "range", min: 0.1, max: 4, step: 0.1, def: "1", vals: "0.1 to 4", doc: "Zoom the figure inside the image." },
+      { name: "x", kind: "num", min: -2048, max: 2048, vals: "-2048 to 2048", doc: "Move the figure horizontally, in pixels." },
+      { name: "y", kind: "num", min: -2048, max: 2048, vals: "-2048 to 2048", doc: "Move the figure vertically, in pixels." },
+      { name: "model", kind: "sel", opts: ["slim", "classic"], vals: "slim, classic", doc: "Override the detected arm model." },
+      { name: "view", kind: "sel", opts: ["front", "back"], vals: "front, back", doc: "Which side to show." },
+      { name: "mirror", kind: "sel", opts: ["left", "right"], vals: "left, right", doc: "Mirror the figure." },
+      { name: "layers", kind: "layers", vals: "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants", doc: "Set to 0 to hide that skin layer." },
+    ]},
+    { id: "3dpfp", name: "3D profile picture", size: 256, desc: "Rendered 3D figure with adjustable camera.", params: [
+      { name: "size", kind: "num", min: 8, max: 512, vals: "8 to 512", doc: "Output size in pixels (also accepted as a path segment)." },
+      { name: "scale", kind: "range", min: 0.1, max: 4, step: 0.1, def: "1", vals: "0.1 to 4", doc: "Zoom the figure inside the image." },
+      { name: "x", kind: "num", min: -2048, max: 2048, vals: "-2048 to 2048", doc: "Move the figure horizontally, in pixels." },
+      { name: "y", kind: "num", min: -2048, max: 2048, vals: "-2048 to 2048", doc: "Move the figure vertically, in pixels." },
+      { name: "model", kind: "sel", opts: ["slim", "classic"], vals: "slim, classic", doc: "Override the detected arm model." },
+      { name: "yaw", kind: "num", min: -360, max: 360, vals: "-360 to 360", doc: "Camera rotation around the figure." },
+      { name: "pitch", kind: "num", min: -90, max: 90, vals: "-90 to 90", doc: "Camera tilt." },
+      { name: "layers", kind: "layers", vals: "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants", doc: "Set to 0 to hide that skin layer. cape=0 also hides the cape on iso 3D renders." },
+      { name: "aa", kind: "sel", opts: ["off", "1", "2", "3", "4"], vals: "off, 1 to 4", doc: "Anti-aliasing level." },
+    ]},
+    { id: "isohead", name: "Isometric head", size: 256, desc: "Head in isometric projection.", params: [
+      { name: "size", kind: "num", min: 8, max: 512, vals: "8 to 512", doc: "Output size in pixels (also accepted as a path segment)." },
+      { name: "scale", kind: "range", min: 0.1, max: 4, step: 0.1, def: "1", vals: "0.1 to 4", doc: "Zoom the figure inside the image." },
+      { name: "x", kind: "num", min: -2048, max: 2048, vals: "-2048 to 2048", doc: "Move the figure horizontally, in pixels." },
+      { name: "y", kind: "num", min: -2048, max: 2048, vals: "-2048 to 2048", doc: "Move the figure vertically, in pixels." },
+      { name: "model", kind: "sel", opts: ["slim", "classic"], vals: "slim, classic", doc: "Override the detected arm model." },
+      { name: "yaw", kind: "num", min: -360, max: 360, vals: "-360 to 360", doc: "Camera rotation around the figure." },
+      { name: "pitch", kind: "num", min: -90, max: 90, vals: "-90 to 90", doc: "Camera tilt." },
+      { name: "layers", kind: "layers", vals: "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants", doc: "Set to 0 to hide that skin layer. cape=0 also hides the cape on iso 3D renders." },
+      { name: "aa", kind: "sel", opts: ["off", "1", "2", "3", "4"], vals: "off, 1 to 4", doc: "Anti-aliasing level." },
+    ]},
+    { id: "isobust", name: "Isometric bust", size: 256, desc: "Bust in isometric projection.", params: [
+      { name: "size", kind: "num", min: 8, max: 512, vals: "8 to 512", doc: "Output size in pixels (also accepted as a path segment)." },
+      { name: "scale", kind: "range", min: 0.1, max: 4, step: 0.1, def: "1", vals: "0.1 to 4", doc: "Zoom the figure inside the image." },
+      { name: "x", kind: "num", min: -2048, max: 2048, vals: "-2048 to 2048", doc: "Move the figure horizontally, in pixels." },
+      { name: "y", kind: "num", min: -2048, max: 2048, vals: "-2048 to 2048", doc: "Move the figure vertically, in pixels." },
+      { name: "model", kind: "sel", opts: ["slim", "classic"], vals: "slim, classic", doc: "Override the detected arm model." },
+      { name: "yaw", kind: "num", min: -360, max: 360, vals: "-360 to 360", doc: "Camera rotation around the figure." },
+      { name: "pitch", kind: "num", min: -90, max: 90, vals: "-90 to 90", doc: "Camera tilt." },
+      { name: "layers", kind: "layers", vals: "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants", doc: "Set to 0 to hide that skin layer. cape=0 also hides the cape on iso 3D renders." },
+      { name: "aa", kind: "sel", opts: ["off", "1", "2", "3", "4"], vals: "off, 1 to 4", doc: "Anti-aliasing level." },
+    ]},
+    { id: "isobody", name: "Isometric body", size: 256, desc: "Body in isometric projection.", params: [
+      { name: "size", kind: "num", min: 8, max: 512, vals: "8 to 512", doc: "Output size in pixels (also accepted as a path segment)." },
+      { name: "scale", kind: "range", min: 0.1, max: 4, step: 0.1, def: "1", vals: "0.1 to 4", doc: "Zoom the figure inside the image." },
+      { name: "x", kind: "num", min: -2048, max: 2048, vals: "-2048 to 2048", doc: "Move the figure horizontally, in pixels." },
+      { name: "y", kind: "num", min: -2048, max: 2048, vals: "-2048 to 2048", doc: "Move the figure vertically, in pixels." },
+      { name: "model", kind: "sel", opts: ["slim", "classic"], vals: "slim, classic", doc: "Override the detected arm model." },
+      { name: "yaw", kind: "num", min: -360, max: 360, vals: "-360 to 360", doc: "Camera rotation around the figure." },
+      { name: "pitch", kind: "num", min: -90, max: 90, vals: "-90 to 90", doc: "Camera tilt." },
+      { name: "layers", kind: "layers", vals: "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants", doc: "Set to 0 to hide that skin layer. cape=0 also hides the cape on iso 3D renders." },
+      { name: "aa", kind: "sel", opts: ["off", "1", "2", "3", "4"], vals: "off, 1 to 4", doc: "Anti-aliasing level." },
+    ]},
+    { id: "mini", name: "Mini", size: 128, desc: "Chibi figure with toggleable layers.", params: [
+      { name: "size", kind: "num", min: 8, max: 512, vals: "8 to 512", doc: "Output size in pixels (also accepted as a path segment)." },
+      { name: "scale", kind: "range", min: 0.1, max: 4, step: 0.1, def: "1", vals: "0.1 to 4", doc: "Zoom the figure inside the image." },
+      { name: "x", kind: "num", min: -2048, max: 2048, vals: "-2048 to 2048", doc: "Move the figure horizontally, in pixels." },
+      { name: "y", kind: "num", min: -2048, max: 2048, vals: "-2048 to 2048", doc: "Move the figure vertically, in pixels." },
+      { name: "model", kind: "sel", opts: ["slim", "classic"], vals: "slim, classic", doc: "Override the detected arm model." },
+      { name: "view", kind: "sel", opts: ["front", "back"], vals: "front, back", doc: "Which side to show." },
+      { name: "mirror", kind: "sel", opts: ["left", "right"], vals: "left, right", doc: "Mirror the figure." },
+      { name: "layers", kind: "layers", vals: "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants", doc: "Set to 0 to hide that skin layer." },
+      { name: "aa", kind: "sel", opts: ["off", "1", "2", "3", "4"], vals: "off, 1 to 4", doc: "Anti-aliasing level." },
+    ]},
+    { id: "drops", name: "Drops", size: 128, desc: "Figure with a drop shadow (2D only flat render).", params: [
+      { name: "size", kind: "num", min: 8, max: 512, vals: "8 to 512", doc: "Output size in pixels (also accepted as a path segment)." },
+      { name: "scale", kind: "range", min: 0.1, max: 4, step: 0.1, def: "1", vals: "0.1 to 4", doc: "Zoom the figure inside the image." },
+      { name: "x", kind: "num", min: -2048, max: 2048, vals: "-2048 to 2048", doc: "Move the figure horizontally, in pixels." },
+      { name: "y", kind: "num", min: -2048, max: 2048, vals: "-2048 to 2048", doc: "Move the figure vertically, in pixels." },
+      { name: "model", kind: "sel", opts: ["slim", "classic"], vals: "slim, classic", doc: "Override the detected arm model." },
+      { name: "view", kind: "sel", opts: ["front", "back"], vals: "front, back", doc: "Which side to show." },
+      { name: "mirror", kind: "sel", opts: ["left", "right"], vals: "left, right", doc: "Mirror the figure." },
+      { name: "layers", kind: "layers", vals: "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants", doc: "Set to 0 to hide that skin layer." },
+      { name: "outline", kind: "sel", opts: ["on", "off"], def: "on", vals: "on, off", doc: "Darkened outline around the head, arms and legs." },
+      { name: "aa", kind: "sel", opts: ["off", "1", "2", "3", "4"], vals: "off, 1 to 4", doc: "Anti-aliasing level." },
+    ]},
+    { id: "skin", name: "Skin", size: 64, desc: "Raw skin texture (64x32 or 64x64).", params: [
+      { name: "model", kind: "sel", opts: ["slim", "classic"], vals: "slim, classic", doc: "Override the detected arm model." },
+    ]},
+    { id: "download", name: "Download", size: 64, desc: "Raw skin texture as a file download.", params: [
+      { name: "model", kind: "sel", opts: ["slim", "classic"], vals: "slim, classic", doc: "Override the detected arm model." },
+    ]},
+    { id: "3d", name: "3D Viewer", size: 512, desc: "Interactive 3D skin viewer (WebGL).", params: [
+      { name: "model", kind: "sel", opts: ["slim", "classic"], vals: "slim, classic", doc: "Override the detected arm model." },
+      { name: "priority", kind: "global", vals: "mojang, elyby, tlauncher, skmedix, drasl, blessing, littleskin, blessing2, blessing3", doc: "Comma-separated provider priority for skin lookup." },
+      { name: "bg", kind: "sel", opts: ["transparent", "0f172a"], vals: "transparent, 0f172a", doc: "Background color (hex without #) or transparent." },
+      { name: "rotate", kind: "sel", opts: ["true", "false"], def: "true", vals: "true, false", doc: "Auto-rotate the figure." },
+      { name: "animation", kind: "sel", opts: ["walk", "run", "idle", "wave", "fly", "crouch"], def: "walk", vals: "walk, run, idle, wave, fly, crouch", doc: "Animation to play." },
+      { name: "cape", kind: "sel", opts: ["true", "false"], def: "true", vals: "true, false", doc: "Show cape if available." },
+      { name: "layers", kind: "layers", vals: "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants", doc: "Set to 0 to hide that skin layer." },
+    ]},
   ];
-  const IMG = TYPES.map(t => t.id);
-  const ISO = ["3dpfp", "isohead", "isobust", "isobody"];
-  const BODYLIKE = ["bust", "body", "pfp", "mini", "drops", "avatar"];
-  const AAABLE = [...ISO, "mini", "drops"];
-  const LAYERED = [...AAABLE, "bust", "body", "pfp"];
-  const LAYERS = ["hat", "jacket", "sleeves", "pants", "lsleeve", "rsleeve", "lpants", "rpants"];
-  // Types whose "Hide layers" group carries a cape toggle: the iso 3D renders with a
-  // torso (3dpfp/isobust/isobody) plus the interactive 3d viewer.
-  const CAPE_TYPES = ["3dpfp", "isobust", "isobody", "3d"];
 
-  const PARAMS = [
-    { name: "size", kind: "num", min: 8, max: 512, types: IMG, vals: "8 to 512", doc: "Output size in pixels (also accepted as a path segment)." },
-    { name: "scale", kind: "range", min: 0.1, max: 4, step: 0.1, def: 1, types: IMG, vals: "0.1 to 4", doc: "Zoom the figure inside the image." },
-    { name: "x", kind: "num", min: -2048, max: 2048, types: IMG, vals: "-2048 to 2048", doc: "Move the figure horizontally, in pixels." },
-    { name: "y", kind: "num", min: -2048, max: 2048, types: IMG, vals: "-2048 to 2048", doc: "Move the figure vertically, in pixels." },
-    { name: "model", kind: "sel", opts: ["slim", "classic"], types: IMG, vals: "slim, classic", doc: "Override the detected arm model." },
-    { name: "view", kind: "sel", opts: ["front", "back"], types: [...BODYLIKE, "avatar"], vals: "front, back", doc: "Which side to show (avatar mirrors horizontally for back view)." },
-    { name: "mirror", kind: "sel", opts: ["left", "right"], types: [...BODYLIKE, "avatar"], vals: "left, right", doc: "Mirror the figure (avatar mirrors horizontally)." },
-    { name: "yaw", kind: "num", min: -360, max: 360, types: ISO, vals: "-360 to 360", doc: "Camera rotation around the figure." },
-    { name: "pitch", kind: "num", min: -90, max: 90, types: ISO, vals: "-90 to 90", doc: "Camera tilt." },
-    { name: "layers", kind: "layers", types: LAYERED, vals: LAYERS.join(", "), doc: "Set to 0 to hide that skin layer. cape=0 also hides the cape on iso 3D renders (3dpfp, isobust, isobody)." },
-    { name: "outline", kind: "sel", opts: ["on", "off"], def: "on", types: ["drops"], vals: "on, off", doc: "Darkened outline around the head, arms and legs." },
-    { name: "aa", kind: "sel", opts: ["off", "1", "2", "3", "4"], types: AAABLE, vals: "off, 1 to 4", doc: "Anti-aliasing level (flat styles validate it, but it has no visual effect there)." },
-    { name: "priority", kind: "global", types: ["all"], vals: "digits, e.g. 213", doc: "Source order: 1 Mojang, 2 Ely.by, 3 TLauncher, 4 SKMedix, 5 Drasl, 6 Blessing Skin, 7 LittleSkin, 8 and 9 extra Blessing Skin servers when configured. Unlisted sources follow as fallbacks." },
-    { name: "@name{...}", kind: "global", types: ["all"], vals: "e.g. @Notch{type=bust,view=front,size=120}", doc: "Per-player exception block inside the URL. For the player called name (any case) it applies the comma-separated params; for everyone else it is ignored. One URL template can then serve all players: /bust/{player}?scale=1&@Notch{type=bust,view=front,size=120}&@jeb_{type=drops,size=82}. Blocks concatenate — multiple @Name{...} blocks can be chained." },
-    { name: "default", kind: "global", types: ["all"], vals: "404", doc: "Return 404 for unknown players instead of the Steve skin." },
-  ];
+  /* ---------- Derived constants from TYPES (filled after load) ---------- */
+  let TYPES = FALLBACK_TYPES;
+  let IMG = [];
+  let ISO = [];
+  let BODYLIKE = [];
+  let AAABLE = [];
+  let LAYERED = [];
+  let CAPE_TYPES = [];
+  let LAYERS = ["hat", "jacket", "sleeves", "pants", "lsleeve", "rsleeve", "lpants", "rpants"];
+  let PARAMS = [];
+
+  function deriveConstants() {
+    IMG = TYPES.filter(t => t.id !== "3d" && t.id !== "skin" && t.id !== "download").map(t => t.id);
+    ISO = TYPES.filter(t => ["3dpfp", "isohead", "isobust", "isobody"].includes(t.id)).map(t => t.id);
+    BODYLIKE = TYPES.filter(t => ["bust", "body", "pfp", "mini", "drops", "avatar"].includes(t.id)).map(t => t.id);
+    AAABLE = [...ISO, "mini", "drops"].filter(t => TYPES.some(x => x.id === t));
+    LAYERED = [...AAABLE, "bust", "body", "pfp"].filter(t => TYPES.some(x => x.id === t));
+    CAPE_TYPES = TYPES.filter(t => ["3dpfp", "isobust", "isobody", "3d"].includes(t.id)).map(t => t.id);
+
+    // Merge all params from all types, deduplicate by name+types+kind
+    const paramMap = new Map();
+    for (const t of TYPES) {
+      for (const p of t.params || []) {
+        const key = p.name + "|" + (p.kind || "") + "|" + JSON.stringify(p.types || [t.id]);
+        if (!paramMap.has(key)) {
+          paramMap.set(key, { ...p, types: p.types || [t.id] });
+        }
+      }
+    }
+    // Add global params
+    paramMap.set("priority|global|[\"all\"]", { name: "priority", kind: "global", types: ["all"], vals: "mojang, elyby, tlauncher, skmedix, drasl, blessing, littleskin, blessing2, blessing3", doc: "Source order: 1 Mojang, 2 Ely.by, 3 TLauncher, 4 SKMedix, 5 Drasl, 6 Blessing Skin, 7 LittleSkin, 8 and 9 extra Blessing Skin servers when configured. Unlisted sources follow as fallbacks." });
+    paramMap.set("@name{...}|global|[\"all\"]", { name: "@name{...}", kind: "global", types: ["all"], vals: "e.g. @Notch{type=bust,view=front,size=120}", doc: "Per-player exception block inside the URL. For the player called name (any case) it applies the comma-separated params; for everyone else it is ignored. One URL template can then serve all players: /bust/{player}?scale=1&@Notch{type=bust,view=front,size=120}&@jeb_{type=drops,size=82}. Blocks concatenate — multiple @Name{...} blocks can be chained." });
+    paramMap.set("default|global|[\"all\"]", { name: "default", kind: "global", types: ["all"], vals: "404", doc: "Return 404 for unknown players instead of the Steve skin." });
+    PARAMS = Array.from(paramMap.values());
+  }
+
+  deriveConstants(); // initial with fallback
+
   const V3D = [
     { name: "animation", kind: "sel", opts: ["walk", "run", "idle", "wave", "fly", "crouch", "none"], def: "walk" },
     { name: "rotate", kind: "sel", opts: ["true", "false"], def: "true" },
@@ -118,11 +239,23 @@
 
   function buildUrl(type, user, query, base = apiBase()) {
     const u = new URLSearchParams();
-    // Brace-block exceptions (@Name{k=v}) are bare query keys with an empty value.
     for (const [k, v] of Object.entries(query)) if (v != null && (v !== "" || k.includes("{"))) u.set(k, v);
     const s = u.toString();
-    // Keep @ decoded for readability; keep braces encoded (%7B/%7D) so copied URLs work through proxies/browsers
     return `${base}/${type}/${encodeURIComponent(user)}${s ? "?" + s.replace(/%40/g, "@") : ""}`;
+  }
+
+  /* ---------- load types from /types.json ---------- */
+  async function loadTypes() {
+    try {
+      const res = await fetch(apiBase() + "/types.json");
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data) && data.length > 0) {
+          TYPES = data;
+          deriveConstants();
+        }
+      }
+    } catch {}
   }
 
   /* ---------- tabs ---------- */
@@ -162,7 +295,7 @@
       selectTab($("#tab-live"), { hash: false });
     } else {
       selectTab($("#tab-docs"), { hash: false });
-      if (hash.startsWith("#3d-viewer")) history.replaceState(null, "", location.pathname + location.search); // viewer tab removed; keep old bookmarks working
+      if (hash.startsWith("#3d-viewer")) history.replaceState(null, "", location.pathname + location.search);
       if (hash.length > 1) $(CSS.escape ? "#" + CSS.escape(hash.slice(1)) : hash)?.scrollIntoView();
     }
   }
@@ -198,115 +331,53 @@
     "image:total": "whole request that had to draw an image",
   };
   async function loadPhases() {
-    const chart = $("#p-chart"), verdict = $("#p-verdict");
+    const body = $("#phase-rows");
     try {
-      const { phases } = await (await fetch(apiBase() + "/timings")).json();
-      if (!phases.length) {
-        verdict.textContent = "No images have been made yet. Request one and this fills in.";
-        chart.replaceChildren();
-        return;
-      }
-      const parts = phases.filter(p => p.name !== "image:total" && p.name !== "image:cache_hit");
-      const slow = parts[0];
-      verdict.textContent = slow ? `Slowest step on average: ${PHASE_TEXT[slow.name] || slow.name.replace("image:render:", "drawing a ")} at ${slow.avgMs.toFixed(1)} ms.` : "";
-      const top = Math.max(...phases.map(p => p.avgMs), 0.1);
-      chart.replaceChildren(...phases.map(p => {
-        const bar = h("div", { class: "bar " + (p.name === "image:total" ? "not_found" : p.name === "image:cache_hit" ? "skipped" : "found") });
-        bar.style.left = "0%";
-        bar.style.width = (p.avgMs / top * 100).toFixed(2) + "%";
-        const label = PHASE_TEXT[p.name] || p.name.replace("image:render:", "drawing ");
-        return h("div", { class: "lane" },
-          h("span", { class: "lane-name", text: p.name.replace("image:", "") }),
-          h("div", { class: "track", title: label }, bar),
-          h("span", { class: "lane-note", text: `${p.avgMs.toFixed(1)} ms avg, p95 ${p.p95Ms.toFixed(1)}, ${p.count}x` }));
+      const data = await (await fetch(apiBase() + "/timings")).json();
+      body.replaceChildren(...(data.phases || []).map(ph => {
+        const label = PHASE_TEXT[ph.phase] || ph.phase;
+        return h("tr", {}, h("td", { text: label }), h("td", { text: ph.avgMillis.toFixed(1) + " ms" }), h("td", { text: ph.count }));
       }));
     } catch {
-      verdict.textContent = "Timings are not available from this base URL.";
+      body.replaceChildren(h("tr", {}, h("td", { colspan: "3", text: "Timings not available from this base URL." })));
     }
   }
   function startLive() {
     loadHealth();
     loadPhases();
-    clearInterval(healthTimer);
-    healthTimer = setInterval(() => { if (!document.hidden) { loadHealth(); loadPhases(); } }, 5000);
+    healthTimer = setInterval(() => { loadHealth(); loadPhases(); }, 30000);
   }
-  function stopLive() { clearInterval(healthTimer); healthTimer = null; }
-
-  function drawTrace(t) {
-    const total = Math.max(t.totalMs, 1);
-    const scale = Math.max(total, t.staggerMs * 2, 100);
-    const pct = ms => (ms / scale * 100).toFixed(2) + "%";
-    const rows = [...t.events].sort((a, b) => t.order.indexOf(a.provider) - t.order.indexOf(b.provider)).map(e => {
-      const w = Math.max(e.endMs - e.startMs, 0);
-      const bar = h("div", { class: "bar " + e.outcome + (e.winner ? " winner" : "") });
-      bar.style.left = pct(e.startMs); // CSSOM, because the CSP forbids inline style attributes
-      bar.style.width = pct(w);
-      const note = e.outcome === "not_asked" ? "not needed" : `${OUTCOME_TEXT[e.outcome] || e.outcome}, ${w} ms` + (e.error ? ": " + e.error : "");
-      return h("div", { class: "lane" },
-        h("span", { class: "lane-name", text: e.provider }),
-        h("div", { class: "track" }, bar),
-        h("span", { class: "lane-note", text: note }));
-    });
-    $("#t-chart").replaceChildren(...rows,
-      h("div", { class: "axis" }, h("span", { text: "0 ms" }), h("span", { text: `head start ${t.staggerMs} ms` }), h("span", { text: scale + " ms" })));
-    const cache = { fresh: "A normal request would be answered from a fresh cache entry.", stale: "A normal request would get a stale copy now and refresh it in the background.", miss: "A normal request would run this same lookup." }[t.cacheState];
-    const sum = $("#t-summary");
-    sum.hidden = false;
-    sum.replaceChildren(
-      h("p", {}, t.status === "found" ? `Found on ${t.source} in ${t.totalMs} ms.` : t.status === "not_found" ? `No source knows this player (${t.totalMs} ms). The API would serve the default skin.` : `Sources were unavailable (${t.totalMs} ms). The API would serve a saved copy or the default skin.`),
-      h("p", { class: "mute", text: cache }));
-  }
-
-  function drawRenders(list) {
-    const card = $("#r-card");
-    card.hidden = !list.length;
-    if (!list.length) return;
-    const max = Math.max(...list.map(r => r.ms), 1);
-    const sum = list.reduce((a, r) => a + r.ms, 0);
-    $("#r-total").textContent = `Drawing and encoding all ${list.length} types once takes ${Math.round(sum)} ms. The slowest is ${[...list].sort((a, b) => b.ms - a.ms)[0].type}.`;
-    $("#r-chart").replaceChildren(...list.map(r => {
-      const bar = h("div", { class: "bar " + (r.error ? "error" : "found") });
-      bar.style.left = "0%";
-      bar.style.width = (r.ms / max * 100).toFixed(2) + "%";
-      return h("div", { class: "lane" },
-        h("span", { class: "lane-name", text: r.type }),
-        h("div", { class: "track" }, bar),
-        h("span", { class: "lane-note", text: r.error ? "failed: " + r.error : `${r.ms < 10 ? r.ms.toFixed(1) : Math.round(r.ms)} ms, ${r.size}px, ${(r.bytes / 1024).toFixed(1)} KB` }));
-    }));
-  }
-
-  $("#trace-form").addEventListener("submit", async e => {
-    e.preventDefault();
-    const user = $("#t-user").value.trim();
-    const status = $("#t-status"), btn = $("#t-go");
-    if (!NAME_RE.test(user)) { status.textContent = "Enter a player name (1 to 36 characters)."; status.classList.add("err"); return; }
+  function stopLive() { if (healthTimer) { clearInterval(healthTimer); healthTimer = null; } }
+  async function tracePlayer() {
+    const user = $("#trace-user").value.trim() || player;
+    const status = $("#trace-status");
+    status.textContent = "Loading…";
     status.classList.remove("err");
-    status.textContent = "Running a real lookup";
+    const btn = $("#trace-go");
     btn.disabled = true;
     try {
-      const q = $("#t-priority").value.trim();
-      const res = await fetch(`${apiBase()}/trace/${encodeURIComponent(user)}${q ? "?priority=" + encodeURIComponent(q) : ""}`);
-      if (!res.ok) throw new Error((await res.text()).trim().slice(0, 160) || res.statusText);
-      const t = await res.json();
-      status.textContent = "Done";
-      drawTrace(t);
-      drawRenders(t.renders || []);
-      const img = $("#t-img");
-      if (t.status === "found") {
-        img.src = buildUrl("bust", user, { size: 160, priority: q });
-        img.hidden = false;
-        $("#t-img-note").textContent = `Bust render of ${user}.`;
-      } else {
-        img.hidden = true;
-        $("#t-img-note").textContent = "No skin to show.";
+      const data = await (await fetch(apiBase() + "/trace/" + encodeURIComponent(user))).json();
+      const body = $("#trace-rows");
+      body.replaceChildren();
+      for (const src of data.sources) {
+        const row = h("tr", {}, h("td", { text: src.priority }), h("td", { text: src.name }), h("td", { text: OUTCOME_TEXT[src.outcome] || src.outcome }), h("td", { text: src.ms + " ms" }), h("td", { text: src.details || "-" }));
+        if (src.outcome === "found") row.classList.add("ok");
+        else if (src.outcome === "error") row.classList.add("err");
+        body.append(row);
       }
+      $("#trace-imgs").replaceChildren(
+        ...data.renders.map(r => h("div", { class: "thumb" }, h("img", { alt: r.type, width: 200, height: 200, src: apiBase() + r.url, loading: "lazy" }), h("span", { text: r.type + " — " + r.ms + " ms" })))
+      );
+      status.textContent = "Done. Player: " + data.player + " — " + data.totalMs + " ms total";
+      if (data.cached) status.textContent += " (cached)";
     } catch (err) {
       status.textContent = "Trace failed: " + err.message;
       status.classList.add("err");
     } finally {
       btn.disabled = false;
     }
-  });
+  }
+  $("#trace-go").addEventListener("click", tracePlayer);
 
   /* ---------- lazy previews ---------- */
   const lazy = new IntersectionObserver(entries => {
@@ -316,7 +387,6 @@
       loadThumb(e.target);
     }
   }, { rootMargin: "250px" });
-
   function loadThumb(box) {
     const img = $("img", box);
     box.classList.add("wait");
@@ -357,7 +427,6 @@
     for (const [p, d] of ROUTES) rl.append(h("div", { class: "route" }, h("span", { class: "verb", text: "GET" }), h("code", { text: p }), h("span", { text: d })));
 
     const rows = $("#param-rows");
-    // Group parameters by applicability
     const groups = [
       { key: "all", label: "All types", params: PARAMS.filter(p => p.types[0] === "all") },
       { key: "images", label: "Image types", params: PARAMS.filter(p => p.types[0] !== "all" && p.types.length === IMG.length) },
@@ -419,7 +488,6 @@
       box.replaceChildren(h("iframe", { title: `3D viewer for ${player}`, src: `${apiBase()}/3d/${encodeURIComponent(player)}?animation=walk` }));
     });
 
-    // highlight the current section in the table of contents
     const links = new Map($$(".toc a").map(a => [a.getAttribute("href").slice(1), a]));
     const spy = new IntersectionObserver(es => {
       for (const e of es) if (e.isIntersecting) {
@@ -442,7 +510,6 @@
     });
     return b;
   }
-
   async function copy(text, flashEl) {
     try { await navigator.clipboard.writeText(text.trim()); } catch {
       const ta = h("textarea"); ta.style.cssText = "position:fixed;opacity:0"; ta.value = text.trim();
@@ -475,7 +542,6 @@
     }
     if (state.priority) q.priority = state.priority;
     if (state.default404) q.default = "404";
-    // Per-player exceptions from textarea: one @Name{...} block line each
     if (state.exceptions) {
       for (const line of state.exceptions.split("\n")) {
         const trimmed = line.trim();
@@ -487,7 +553,6 @@
     }
     return q;
   }
-
   function field(p) {
     const id = "p-" + p.name;
     const val = state.p[p.name] ?? "";
@@ -497,201 +562,127 @@
       const fs = h("fieldset", {}, h("legend", { text: "Hide layers" }));
       const g = h("div", { class: "layers" });
       for (const l of LAYERS) {
-        const cb = h("input", { type: "checkbox", id: "l-" + l });
-        cb.checked = state.p[l] === "0";
-        cb.addEventListener("change", () => { state.p[l] = cb.checked ? "0" : ""; update(); });
-        g.append(h("label", { class: "check", for: "l-" + l }, cb, l));
+        const cb = h("input", { type: "checkbox", id: id + "-" + l, checked: val !== "0" });
+        cb.addEventListener("change", () => set(cb.checked ? "" : "0"));
+        g.append(h("label", { for: id + "-" + l, text: l }));
       }
-      if (CAPE_TYPES.includes(state.type)) {
-        const cape = h("input", { type: "checkbox", id: "l-cape" });
-        cape.checked = state.p.cape !== "0";
-        cape.addEventListener("change", () => { state.p.cape = cape.checked ? "" : "0"; update(); });
-        g.append(h("label", { class: "check", for: "l-cape" }, cape, "cape"));
-      }
-      fs.append(g); return fs;
+      fs.append(g);
+      wrap.append(h("label", { text: "Hide layers" }), fs);
+      return wrap;
     }
-    wrap.append(h("label", { for: id, text: p.name }));
-    let el;
     if (p.kind === "sel") {
-      el = h("select", { id });
-      el.append(h("option", { value: "", text: "default" }));
-      for (const o of p.opts) el.append(h("option", { value: o, text: o }));
-      el.value = val;
-      el.addEventListener("change", () => set(el.value));
-    } else if (p.kind === "range") {
-      const cur = val === "" ? p.def : val;
-      const o = h("output", { text: cur });
-      el = h("input", { id, type: "range", min: p.min, max: p.max, step: p.step, value: cur });
-      el.addEventListener("input", () => { o.textContent = el.value; set(el.value); });
-      wrap.firstChild.append(" ", o);
-    } else if (p.kind === "num") {
-      el = h("input", { id, type: "number", min: p.min, max: p.max, step: 1, placeholder: p.name === "size" ? `default ${TYPES.find(t => t.id === state.type)?.size ?? ""}` : "0", value: val });
-      el.addEventListener("input", () => set(el.value));
-    } else {
-      el = h("input", { id, type: "text", placeholder: p.ph || "", value: val, spellcheck: "false" });
-      el.addEventListener("input", () => set(el.value.trim()));
+      const sel = h("select", { id, value: val || p.def || "" });
+      for (const o of p.opts) sel.append(h("option", { value: o, text: o }));
+      sel.addEventListener("change", () => set(sel.value));
+      wrap.append(h("label", { for: id, text: p.name }), sel);
+      return wrap;
     }
-    wrap.append(el);
+    if (p.kind === "num") {
+      const inp = h("input", { id, type: "number", min: p.min, max: p.max, step: 1, placeholder: p.name === "size" ? `default ${TYPES.find(t => t.id === state.type)?.size ?? ""}` : "0", value: val });
+      inp.addEventListener("input", () => set(inp.value || ""));
+      wrap.append(h("label", { for: id, text: p.name }), inp);
+      return wrap;
+    }
+    if (p.kind === "range") {
+      const inp = h("input", { id, type: "range", min: p.min, max: p.max, step: p.step, value: val || p.def || 1 });
+      const out = h("output", { for: id, text: inp.value });
+      inp.addEventListener("input", () => { out.value = inp.value; set(inp.value); });
+      wrap.append(h("label", { for: id, text: p.name }), inp, out);
+      return wrap;
+    }
+    if (p.kind === "text") {
+      const inp = h("input", { id, type: "text", placeholder: p.ph || "", value: val });
+      inp.addEventListener("input", () => set(inp.value));
+      wrap.append(h("label", { for: id, text: p.name }), inp);
+      return wrap;
+    }
     return wrap;
   }
-
-  function renderControls() {
-    const ps = paramsFor(state.type);
-    dyn.replaceChildren();
-    const frame = ps.filter(p => ["x", "y"].includes(p.name)), cam = ps.filter(p => ["yaw", "pitch"].includes(p.name));
-    const rest = ps.filter(p => !frame.includes(p) && !cam.includes(p));
-    for (const p of rest) dyn.append(field(p));
-    for (const g of [frame, cam]) if (g.length) dyn.append(h("div", { class: "pair" }, ...g.map(field)));
+  function buildDyn() {
+    dyn.replaceChildren(...paramsFor(state.type).map(field));
   }
-
   function syncAll() {
-    typeSel.value = state.type; userIn.value = state.user; prioIn.value = state.priority;
-    form.elements.default404.checked = state.default404;
-    exceptionsIn.value = state.exceptions;
-    renderControls(); update();
+    typeSel.value = state.type;
+    userIn.value = state.user;
+    prioIn.value = state.priority;
+    buildDyn();
+    render();
   }
-
-  function snippets() {
-    const q = queryFor();
-    const url = buildUrl(state.type, state.user || player, q, shownBase());
-    const is3d = state.type === "3d";
-    return {
-      url,
-      html: is3d ? `<iframe src="${url}" width="320" height="420" loading="lazy"></iframe>` : `<img src="${url}" alt="${state.user || player}">`,
-      curl: `curl -o ${state.type}.png "${url}"`.replace(/\.png/, is3d ? ".html" : ".png"),
-      fetchUrl: buildUrl(state.type, state.user || player, q, apiBase()),
-    };
+  function update() {
+    render();
   }
-
-  const refresh = debounce(async () => {
-    const my = ++seq;
-    ctl?.abort(); ctl = new AbortController();
-    const { fetchUrl } = snippets();
-    const t0 = performance.now();
-    const setStatus = (msg, err) => { status.textContent = msg; status.classList.toggle("err", !!err); };
-    if (!NAME_RE.test(state.user)) { setStatus("Player names are a username (1 to 36 letters in any language, digits or _ - .) or a UUID.", true); return; }
-
-    if (state.type === "3d") {
+  async function render() {
+    const t = state.type;
+    if (t === "3d") {
       out.hidden = true; out3d.hidden = false;
-      out3d.src = fetchUrl;
-      setStatus("3D viewer loaded. Drag to rotate.");
+      const q = queryFor();
+      if (objUrl) { URL.revokeObjectURL(objUrl); objUrl = null; }
+      const src = buildUrl("3d", state.user, q, apiBase());
+      out3d.src = src;
+      out3d.title = `3D viewer for ${state.user}`;
+      status.textContent = "";
       return;
     }
-    out3d.hidden = true; out3d.removeAttribute("src");
-    setStatus("Rendering…");
-    // Clear stale CORS fallback handlers so they don't overwrite the next successful fetch
-    out.onerror = null; out.onload = null;
+    out3d.hidden = true; out.hidden = false;
+    const q = queryFor();
+    const src = buildUrl(t, state.user, q, apiBase());
+    status.textContent = "Loading…";
+    status.classList.remove("err");
+    seq++;
+    const thisSeq = seq;
     try {
-      const res = await fetch(fetchUrl, { signal: ctl.signal });
-      if (my !== seq) return;
+      const res = await fetch(src);
       if (!res.ok) {
-        const text = (await res.text()).trim().slice(0, 200);
-        out.hidden = true;
-        setStatus(`${res.status} ${text || res.statusText}`, true);
+        if (thisSeq !== seq) return;
+        status.textContent = "Error: " + res.status + " " + res.statusText;
+        status.classList.add("err");
+        out.src = "";
         return;
       }
+      if (thisSeq !== seq) return;
       const blob = await res.blob();
-      if (my !== seq) return;
       if (objUrl) URL.revokeObjectURL(objUrl);
       objUrl = URL.createObjectURL(blob);
-      out.src = objUrl; out.hidden = false;
-      setStatus(`${res.status} · ${blob.type || "image"} · ${(blob.size / 1024).toFixed(1)} KB · ${Math.round(performance.now() - t0)} ms`);
+      out.src = objUrl;
+      out.title = state.user;
+      status.textContent = "OK";
     } catch (err) {
-      if (err.name === "AbortError") return;
-      // Most likely CORS blocked fetch; plain <img> loading still works.
-      out.onerror = () => { out.hidden = true; setStatus("Could not reach the API. Check the base URL.", true); };
-      out.onload = () => setStatus("Loaded (response details hidden by CORS).");
-      out.src = fetchUrl; out.hidden = false;
+      if (thisSeq !== seq) return;
+      status.textContent = "Error: " + err.message;
+      status.classList.add("err");
+      out.src = "";
     }
-  }, 250);
-
-  function update() {
-    const s = snippets();
-    $("#o-url code").textContent = s.url;
-    $("#o-html code").textContent = s.html;
-    $("#o-curl code").textContent = s.curl;
-    const sp = new URLSearchParams({ t: state.type, u: state.user, ...queryFor() });
-    if (!$("#panel-play").hidden) history.replaceState(null, "", "#playground?" + sp);
-    $("#o-share code").textContent = location.origin + location.pathname + "#playground?" + sp;
-    refresh();
   }
+  typeSel.addEventListener("change", () => { state.type = typeSel.value; state.p = {}; buildDyn(); render(); });
+  userIn.addEventListener("input", debounce(() => { state.user = userIn.value.trim() || PLAYER; render(); }, 400));
+  prioIn.addEventListener("input", () => { state.priority = prioIn.value.trim(); render(); });
+  exceptionsIn.addEventListener("input", () => { state.exceptions = exceptionsIn.value; render(); });
+  $("#default404").addEventListener("change", e => { state.default404 = e.target.checked; render(); });
+  form.addEventListener("submit", e => { e.preventDefault(); render(); });
 
-  function loadFromHash() {
-    const m = location.hash.match(/^#playground\?(.*)$/);
+  async function loadFromHash() {
+    const m = location.hash.match(/#playground[?&]([^#]*)/);
     if (!m) return false;
-    const sp = new URLSearchParams(m[1]);
-    const t = sp.get("t");
-    if (t && (t === "3d" || IMG.includes(t))) state.type = t;
-    if (NAME_RE.test(sp.get("u") || "")) state.user = sp.get("u");
-    state.p = {};
-    for (const p of paramsFor(state.type)) {
-      if (p.kind === "layers") { for (const l of LAYERS) if (sp.get(l) === "0") state.p[l] = "0"; if (CAPE_TYPES.includes(state.type) && sp.get("cape") === "0") state.p.cape = "0"; }
-      else if (sp.has(p.name)) state.p[p.name] = sp.get(p.name);
-    }
-    state.priority = (sp.get("priority") || "").replace(/[^1-9]/g, "").slice(0, 9);
-    state.default404 = sp.get("default") === "404";
-    // Parse exceptions from @Name{...} blocks in hash
-    const exLines = [];
-    for (const [k, v] of sp) {
-      if (braceBlocks(k)) { exLines.push(k); }
-    }
-    state.exceptions = exLines.join("\n");
+    const params = new URLSearchParams(m[1]);
+    state.type = params.get("type") || state.type;
+    state.user = params.get("user") || state.user;
+    state.priority = params.get("priority") || state.priority;
+    state.default404 = params.get("default") === "404";
+    for (const [k, v] of params) if (!["type", "user", "priority", "default"].includes(k)) state.p[k] = v;
     return true;
   }
-
   function initPlayground() {
-    if (playReady) { update(); return; }
-    playReady = true;
-    if (!loadFromHash()) state.user = player;
-    typeSel.append(...TYPES.map(t => h("option", { value: t.id, text: `${t.name} (${t.id})` })), h("option", { value: "3d", text: "3D viewer (3d)" }));
-    typeSel.addEventListener("change", () => { state.type = typeSel.value; state.p = {}; renderControls(); update(); });
-    userIn.addEventListener("input", () => { state.user = userIn.value.trim(); update(); });
-    prioIn.addEventListener("input", () => { prioIn.value = prioIn.value.replace(/[^1-9]/g, ""); state.priority = prioIn.value; update(); });
-    exceptionsIn.addEventListener("input", () => { state.exceptions = exceptionsIn.value; update(); });
-    form.elements.default404.addEventListener("change", e => { state.default404 = e.target.checked; update(); });
-    $("#reset").addEventListener("click", () => {
-      Object.assign(state, { type: "bust", user: player, priority: "", default404: false, p: {}, exceptions: "" });
-      syncAll();
-    });
-    form.addEventListener("submit", e => e.preventDefault());
-    $$("[data-copy-target]").forEach(b => b.addEventListener("click", () => copy($("#" + b.dataset.copyTarget).textContent, b)));
+    if (playReady) return;
     syncAll();
+    playReady = true;
   }
 
-  async function loadSources() {
-    const body = $("#src-rows");
-    try {
-      const r = await fetch(apiBase() + "/providers");
-      const data = await r.json();
-      body.replaceChildren(...data.providers.map(p => {
-        const st = p.stats || {};
-        const n = (st.found || 0) + (st.notFound || 0);
-        return h("tr", {},
-          h("td", { text: String(p.priority) }),
-          h("td", { text: p.name }),
-          h("td", { text: p.cape ? "yes" : "no" }),
-          h("td", { text: p.uuid ? "yes" : "no" }),
-          h("td", { text: n ? `${st.found || 0} of ${n}` : "not asked yet" }),
-          h("td", { text: st.avgMillis ? st.avgMillis + " ms" : "-" }));
-      }));
-    } catch {
-      body.replaceChildren(h("tr", {}, h("td", { colspan: "6", text: "Status is not available from this base URL." })));
-    }
+  /* ---------- bootstrap ---------- */
+  async function bootstrap() {
+    await loadTypes(); // load /types.json from API
+    renderDocs();
+    routeFromHash();
+    fillSnippets();
   }
-  loadSources();
-
-  const applyBase = () => {
-    $$("[data-base]").forEach(s => s.textContent = shownBase());
-    resetThumbs();
-    loadSources();
-    if (playReady) update();
-  };
-
-  baseInput.addEventListener("change", () => {
-    localStorage.setItem("skinapi-base", apiBase());
-    applyBase();
-  });
-
-  renderDocs();
-  routeFromHash();
+  bootstrap();
 })();

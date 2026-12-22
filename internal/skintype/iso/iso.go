@@ -40,6 +40,55 @@ func (k kind) Prepare(p skintype.Params) (skintype.RenderFunc, error) {
 	return k.prepare(p, nil)
 }
 
+func (k kind) Metadata() skintype.RendererMeta {
+	commonParams := []skintype.ParamMeta{
+		{Name: "size", Kind: "num", Min: 8, Max: 512, Types: []string{k.name}, Vals: "8 to 512", Doc: "Output size in pixels (also accepted as a path segment)."},
+		{Name: "scale", Kind: "range", Min: 0.1, Max: 4, Step: 0.1, Def: "1", Types: []string{k.name}, Vals: "0.1 to 4", Doc: "Zoom the figure inside the image."},
+		{Name: "x", Kind: "num", Min: -2048, Max: 2048, Types: []string{k.name}, Vals: "-2048 to 2048", Doc: "Move the figure horizontally, in pixels."},
+		{Name: "y", Kind: "num", Min: -2048, Max: 2048, Types: []string{k.name}, Vals: "-2048 to 2048", Doc: "Move the figure vertically, in pixels."},
+		{Name: "model", Kind: "sel", Opts: []string{"slim", "classic"}, Types: []string{k.name}, Vals: "slim, classic", Doc: "Override the detected arm model."},
+		{Name: "yaw", Kind: "num", Min: -360, Max: 360, Types: []string{k.name}, Vals: "-360 to 360", Doc: "Camera rotation around the figure."},
+		{Name: "pitch", Kind: "num", Min: -90, Max: 90, Types: []string{k.name}, Vals: "-90 to 90", Doc: "Camera tilt."},
+		{Name: "layers", Kind: "layers", Types: []string{k.name}, Vals: "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants", Doc: "Set to 0 to hide that skin layer. cape=0 also hides the cape on iso 3D renders."},
+		{Name: "aa", Kind: "sel", Opts: []string{"off", "1", "2", "3", "4"}, Types: []string{k.name}, Vals: "off, 1 to 4", Doc: "Anti-aliasing level."},
+	}
+	switch k.name {
+	case "3dpfp":
+		return skintype.RendererMeta{
+			Name:        "3dpfp",
+			Label:       "3D profile picture",
+			DefaultSize: 256,
+			Desc:        "Rendered 3D figure with adjustable camera.",
+			Params:      commonParams,
+		}
+	case "isohead":
+		return skintype.RendererMeta{
+			Name:        "isohead",
+			Label:       "Isometric head",
+			DefaultSize: 256,
+			Desc:        "Head in isometric projection.",
+			Params:      commonParams,
+		}
+	case "isobust":
+		return skintype.RendererMeta{
+			Name:        "isobust",
+			Label:       "Isometric bust",
+			DefaultSize: 256,
+			Desc:        "Bust in isometric projection.",
+			Params:      commonParams,
+		}
+	case "isobody":
+		return skintype.RendererMeta{
+			Name:        "isobody",
+			Label:       "Isometric body",
+			DefaultSize: 256,
+			Desc:        "Body in isometric projection.",
+			Params:      commonParams,
+		}
+	}
+	return skintype.RendererMeta{Name: k.name}
+}
+
 // PrepareCape implements skintype.CapeAware: the render gains the player's cape when
 // it has one. Without a cape, or with cape=0, it renders exactly like Prepare.
 func (k kind) PrepareCape(p skintype.Params, cape *image.NRGBA) (skintype.RenderFunc, error) {

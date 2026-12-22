@@ -1,4 +1,6 @@
 // Package site embeds the documentation and playground website.
+//
+//go:generate go run ../cmd/gendocs
 package site
 
 import (
@@ -31,6 +33,7 @@ var types = map[string]string{
 	"favicon.svg":          "image/svg+xml",
 	"skinview3d.bundle.js": "text/javascript; charset=utf-8",
 	"Oxanium-VF.woff2":     "font/woff2",
+	"types.json":           "application/json; charset=utf-8",
 }
 
 func init() {

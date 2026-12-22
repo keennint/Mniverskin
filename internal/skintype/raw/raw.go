@@ -4,6 +4,7 @@ package raw
 import (
 	"mime"
 	"net/http"
+	"strings"
 
 	"skinapi/internal/skin"
 	"skinapi/internal/skintype"
@@ -36,4 +37,21 @@ func (p page) Serve(w http.ResponseWriter, _ *http.Request, player string, s *sk
 		h.Set("X-Skin-Model", model)
 	}
 	w.Write(s.PNG)
+}
+
+func (p page) Metadata() skintype.RendererMeta {
+	commonParams := []skintype.ParamMeta{
+		{Name: "model", Kind: "sel", Opts: []string{"slim", "classic"}, Types: []string{p.name}, Vals: "slim, classic", Doc: "Override the detected arm model."},
+	}
+	desc := "Raw skin texture (64x32 or 64x64)."
+	if p.download {
+		desc = "Raw skin texture as a file download."
+	}
+	return skintype.RendererMeta{
+		Name:        p.name,
+		Label:       strings.Title(p.name),
+		DefaultSize: 64,
+		Desc:        desc,
+		Params:      commonParams,
+	}
 }

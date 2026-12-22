@@ -21,12 +21,37 @@ import (
 // RenderFunc draws one image. slim is already resolved (?model, source metadata, pixel detection).
 type RenderFunc func(s *skin.Skin, slim bool, size int) *image.NRGBA
 
+// RendererMeta describes a renderer for the playground/docs.
+type RendererMeta struct {
+	Name        string      // e.g. "avatar"
+	Label       string      // e.g. "Avatar"
+	DefaultSize int         // e.g. 64
+	Desc        string      // one-line description
+	Params      []ParamMeta // supported parameters
+}
+
+// ParamMeta mirrors script.js PARAMS entries.
+type ParamMeta struct {
+	Name  string   // "size"
+	Kind  string   // "num", "sel", "range", "layers", "global"
+	Types []string // which type IDs this applies to
+	Opts  []string // for "sel" kind
+	Min   float64  // for "num"/"range"
+	Max   float64
+	Step  float64
+	Def   string
+	Vals  string // human-readable "8 to 512"
+	Doc   string
+}
+
 // Renderer is an image skin type served at /{name}/{player}[/{size}][.png].
 type Renderer interface {
 	Name() string
 	DefaultSize() int
 	// Prepare validates query parameters before any lookup happens; an error answers 400.
 	Prepare(p Params) (RenderFunc, error)
+	// Metadata returns playground/docs metadata.
+	Metadata() RendererMeta
 }
 
 // Smooth marks renderers whose output is smooth (3D): zooming re-renders bigger
@@ -45,6 +70,8 @@ type Page interface {
 	Name() string
 	NeedsSkin() bool
 	Serve(w http.ResponseWriter, r *http.Request, player string, s *skin.Skin)
+	// Metadata returns playground/docs metadata.
+	Metadata() RendererMeta
 }
 
 var (
@@ -148,10 +175,13 @@ type Layers struct {
 func (p Params) Layers() (Layers, error) {
 	sleeves, pants := p.Flag("sleeves", true), p.Flag("pants", true)
 	l := Layers{
-		Hat: p.Flag("hat", true), Jacket: p.Flag("jacket", true),
-		LeftSleeve: p.Flag("lsleeve", sleeves), RightSleeve: p.Flag("rsleeve", sleeves),
-		LeftPants: p.Flag("lpants", pants), RightPants: p.Flag("rpants", pants),
-		AA: 3,
+		Hat:         p.Flag("hat", true),
+		Jacket:      p.Flag("jacket", true),
+		LeftSleeve:  p.Flag("lsleeve", sleeves),
+		RightSleeve: p.Flag("rsleeve", sleeves),
+		LeftPants:   p.Flag("lpants", pants),
+		RightPants:  p.Flag("rpants", pants),
+		AA:          3,
 	}
 	raw := p.Q.Get("aa")
 	if raw == "" {

@@ -64,6 +64,26 @@ func (mini) Prepare(p skintype.Params) (skintype.RenderFunc, error) {
 	}, nil
 }
 
+func (mini) Metadata() skintype.RendererMeta {
+	return skintype.RendererMeta{
+		Name:        "mini",
+		Label:       "Mini",
+		DefaultSize: 128,
+		Desc:        "Chibi figure with toggleable layers.",
+		Params: []skintype.ParamMeta{
+			{Name: "size", Kind: "num", Min: 8, Max: 512, Types: []string{"mini"}, Vals: "8 to 512", Doc: "Output size in pixels (also accepted as a path segment)."},
+			{Name: "scale", Kind: "range", Min: 0.1, Max: 4, Step: 0.1, Def: "1", Types: []string{"mini"}, Vals: "0.1 to 4", Doc: "Zoom the figure inside the image."},
+			{Name: "x", Kind: "num", Min: -2048, Max: 2048, Types: []string{"mini"}, Vals: "-2048 to 2048", Doc: "Move the figure horizontally, in pixels."},
+			{Name: "y", Kind: "num", Min: -2048, Max: 2048, Types: []string{"mini"}, Vals: "-2048 to 2048", Doc: "Move the figure vertically, in pixels."},
+			{Name: "model", Kind: "sel", Opts: []string{"slim", "classic"}, Types: []string{"mini"}, Vals: "slim, classic", Doc: "Override the detected arm model."},
+			{Name: "view", Kind: "sel", Opts: []string{"front", "back"}, Types: []string{"mini"}, Vals: "front, back", Doc: "Which side to show."},
+			{Name: "mirror", Kind: "sel", Opts: []string{"left", "right"}, Types: []string{"mini"}, Vals: "left, right", Doc: "Mirror the figure."},
+			{Name: "layers", Kind: "layers", Types: []string{"mini"}, Vals: "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants", Doc: "Set to 0 to hide that skin layer."},
+			{Name: "aa", Kind: "sel", Opts: []string{"off", "1", "2", "3", "4"}, Types: []string{"mini"}, Vals: "off, 1 to 4", Doc: "Anti-aliasing level."},
+		},
+	}
+}
+
 // ---- drops ----
 // Port of the mc-tools.net avatar maker algorithm.
 
@@ -91,6 +111,27 @@ func (drops) Prepare(p skintype.Params) (skintype.RenderFunc, error) {
 		}
 		return out
 	}, nil
+}
+
+func (drops) Metadata() skintype.RendererMeta {
+	return skintype.RendererMeta{
+		Name:        "drops",
+		Label:       "Drops",
+		DefaultSize: 128,
+		Desc:        "Figure with a drop shadow (2D only flat render).",
+		Params: []skintype.ParamMeta{
+			{Name: "size", Kind: "num", Min: 8, Max: 512, Types: []string{"drops"}, Vals: "8 to 512", Doc: "Output size in pixels (also accepted as a path segment)."},
+			{Name: "scale", Kind: "range", Min: 0.1, Max: 4, Step: 0.1, Def: "1", Types: []string{"drops"}, Vals: "0.1 to 4", Doc: "Zoom the figure inside the image."},
+			{Name: "x", Kind: "num", Min: -2048, Max: 2048, Types: []string{"drops"}, Vals: "-2048 to 2048", Doc: "Move the figure horizontally, in pixels."},
+			{Name: "y", Kind: "num", Min: -2048, Max: 2048, Types: []string{"drops"}, Vals: "-2048 to 2048", Doc: "Move the figure vertically, in pixels."},
+			{Name: "model", Kind: "sel", Opts: []string{"slim", "classic"}, Types: []string{"drops"}, Vals: "slim, classic", Doc: "Override the detected arm model."},
+			{Name: "view", Kind: "sel", Opts: []string{"front", "back"}, Types: []string{"drops"}, Vals: "front, back", Doc: "Which side to show."},
+			{Name: "mirror", Kind: "sel", Opts: []string{"left", "right"}, Types: []string{"drops"}, Vals: "left, right", Doc: "Mirror the figure."},
+			{Name: "layers", Kind: "layers", Types: []string{"drops"}, Vals: "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants", Doc: "Set to 0 to hide that skin layer."},
+			{Name: "outline", Kind: "sel", Opts: []string{"on", "off"}, Def: "on", Types: []string{"drops"}, Vals: "on, off", Doc: "Darkened outline around the head, arms and legs."},
+			{Name: "aa", Kind: "sel", Opts: []string{"off", "1", "2", "3", "4"}, Types: []string{"drops"}, Vals: "off, 1 to 4", Doc: "Anti-aliasing level."},
+		},
+	}
 }
 
 func shade(c color.NRGBA, f float64) color.NRGBA {
