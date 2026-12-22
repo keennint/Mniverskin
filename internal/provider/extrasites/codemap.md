@@ -11,7 +11,7 @@ Registers up to two additional Blessing Skin servers supplied via the `EXTRA_BLE
 
 ## Flow
 
-At process start, valid configured servers become providers `extra1` (ID 8) and `extra2` (ID 9). `config.Load()` counts non-empty entries and appends those names to `Providers` as last fallbacks if not already listed.
+At process start, valid configured servers become providers `extra1` (ID 8) and `extra2` (ID 9). `config.Load()` counts entries that pass the same http/https-with-host validation as `blessing.New` and appends those names to `Providers` as last fallbacks if not already listed.
 
 ## Integration
 

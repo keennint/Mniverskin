@@ -52,7 +52,7 @@ Query parameters:
 - `view=front|back`, `mirror=left|right`: bust, body, pfp, mini, drops.
 - `yaw` (-360..360), `pitch` (-90..90): camera for 3dpfp and iso types.
 - `hat`, `jacket`, `sleeves`, `pants`, `lsleeve`, `rsleeve`, `lpants`, `rpants` (`0` hides): bust, body, pfp, 3D, mini, drops. `aa` (off, or 1-4): 3D, mini, drops.
-- `priority=213`: provider order by digit (1 Mojang, 2 Ely.by, 3 TLauncher, 4 SKMedix, 5 Drasl, 6 Blessing Skin, 7 LittleSkin); unlisted providers follow as fallbacks.
+- `priority=213`: provider order by digit (1 Mojang, 2 Ely.by, 3 TLauncher, 4 SKMedix, 5 Drasl, 6 Blessing Skin, 7 LittleSkin, 8 and 9 extra Blessing Skin servers when configured); unlisted providers follow as fallbacks.
 - `@name.param=value`: per-player exception inside the URL, so one template can serve everyone: `/bust/{player}?scale=1&@Notch.scale=2&@jeb_.priority=32`. For that player (any case) it replaces the plain parameter; for others it is ignored. `@name.type=body` swaps the image type for that player (`/bust/{player}?@Notch.type=body`). It works for any parameter on images, 3D, capes and `/trace`, and must come after the `?` (an `@` in the path is an invalid username). The docs page has a section on it and the playground has an "Exception for player" field. Brace shorthand: `@Notch{type=bust,view=front,size=120}` sets several parameters for one player (comma-separated); blocks concatenate — `?@Notch{type=bust}@jeb_{type=drops,size=82}`.
 - `default=404`: 404 for unknown players instead of the bundled Steve skin.
 
@@ -75,11 +75,11 @@ Responses carry `Cache-Control` and `ETag` (304 on match). Limits: 120 requests/
 | `LOOKUP_BUDGET_PER_MINUTE` (uncached provider lookups/min, 0 = off; caps how many brand-new names hit upstream sources — known players keep rendering from cache; each lookup may ask several providers, so a flood of unknown names multiplies this several-fold upstream) | `450` |
 | `LOOKUP_MAX_CONCURRENT` (parallel provider lookups, 0 = off) | `64` |
 | `BREAKER_FAILURES` (consecutive provider failures that open the circuit, min 1) | `10000` |
-| `BREAKER_COOLDOWN_SECONDS` (how long an opened circuit waits before its probe; 0 = probe on every request, i.e. no cooldown) | `30` |
+| `BREAKER_COOLDOWN_SECONDS` (how long an opened circuit waits before its half-open probe; one probe at a time, 0 = no cooldown) | `30` |
 | `RENDER_MAX_CONCURRENCY` | CPU count |
 | `RENDER_MAX_QUEUE` | 16 x concurrency |
 | `DRASL_URL` (base URL of a Drasl instance; `off` disables Drasl) | `https://drasl.unmojang.org` |
-| `EXTRA_BLESSING_SITES` (up to two more Blessing Skin server URLs, comma separated; priority 8 and 9, added last) | unset |
+| `EXTRA_BLESSING_SITES` (up to two more Blessing Skin http/https server URLs, comma separated; invalid URLs are skipped; priority 8 and 9, added last) | unset |
 | `CACHE_DIR` (persistent cache, empty = memory only) | `cache` (`/data/cache` in Docker, a volume) |
 | `CACHE_MAX_MB` (oldest entries are deleted above this; `0` disables the disk cache) | `512` |
 | `MISS_TTL_SECONDS` (how long a player no source knew is remembered) | `300` |

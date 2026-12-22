@@ -77,7 +77,7 @@ func race[T any](ctx context.Context, s *Service, order []provider.Provider, fan
 			if !allowed {
 				var zero T
 				note(ctx, p.Name(), start, errBreakerOpen)
-				results[i] <- res{zero, errBreakerOpen}
+				results[i] <- res{val: zero, err: errBreakerOpen}
 				close(failed[i])
 				return
 			}
@@ -98,7 +98,7 @@ func race[T any](ctx context.Context, s *Service, order []provider.Provider, fan
 			case ctx.Err() == nil:
 				metrics.Observe(p.Name(), metrics.Failed, time.Since(start), err)
 			}
-			results[i] <- res{v, err}
+			results[i] <- res{val: v, err: err}
 			if err != nil {
 				close(failed[i])
 			}

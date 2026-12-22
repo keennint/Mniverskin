@@ -70,3 +70,20 @@ func TestNewDedupesRepeatedProviders(t *testing.T) {
 		t.Fatalf("PROVIDERS mojang,mojang: kept %d entries, want 1", len(s.order))
 	}
 }
+
+func TestLookupKeyNormalizesUUIDAndCase(t *testing.T) {
+	s, err := New([]string{"mojang"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	plain := "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+	for _, in := range []string{"AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA", plain} {
+		player, key := lookupKey(in, s.order)
+		if player != plain || key != plain+":1" {
+			t.Errorf("lookupKey(%q) = (%q, %q), want (%q, %q)", in, player, key, plain, plain+":1")
+		}
+	}
+	if _, key := lookupKey("PlAyEr", s.order); key != "player:1" {
+		t.Errorf("lookupKey name key = %q, want player:1", key)
+	}
+}
