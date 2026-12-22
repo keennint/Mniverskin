@@ -16,6 +16,7 @@ import (
 	"syscall"
 	"time"
 
+	"skinapi/internal/config"
 	"skinapi/internal/skin"
 )
 
@@ -68,21 +69,27 @@ type Client struct {
 	// failLimit is how many consecutive failures open the circuit. 10,000 by
 	// design: bursts of legit traffic (100s of lookups) must not trip it, only
 	// a prolonged hard outage should. Tests lower it to trip quickly.
+	// Admin-tunable via BREAKER_FAILURES / BREAKER_COOLDOWN_SECONDS.
 	failLimit int
 	openTil   time.Time
 	probing   bool // a probe request is in flight after the cooldown
 }
 
+var (
+	breakerFailLimit   = config.EnvInt("BREAKER_FAILURES", 10000)
+	breakerCooldownDur = time.Duration(config.EnvInt("BREAKER_COOLDOWN_SECONDS", 30)) * time.Second
+)
+
 func New(name string, timeout time.Duration, userAgent string) *Client {
 	if userAgent == "" {
 		userAgent = UserAgent
 	}
-	return &Client{name: name, http: &http.Client{Timeout: timeout, Transport: transport.Clone()}, ua: userAgent, failLimit: 10000}
+	return &Client{name: name, http: &http.Client{Timeout: timeout, Transport: transport.Clone()}, ua: userAgent, failLimit: breakerFailLimit}
 }
 
 // NewWithHTTP wraps an existing http.Client (used in tests).
 func NewWithHTTP(name string, c *http.Client) *Client {
-	return &Client{name: name, http: c, ua: UserAgent, failLimit: 10000}
+	return &Client{name: name, http: c, ua: UserAgent, failLimit: breakerFailLimit}
 }
 
 // transport is the template every provider clones: each client then owns its own
@@ -160,7 +167,7 @@ func (c *Client) record(probe, ok bool) {
 			c.openTil = time.Time{} // circuit closed
 		} else {
 			c.fails = 0
-			c.openTil = time.Now().Add(30 * time.Second) // failed probe re-opens at once
+			c.openTil = time.Now().Add(breakerCooldownDur) // failed probe re-opens at once
 		}
 		return
 	}
@@ -172,7 +179,7 @@ func (c *Client) record(probe, ok bool) {
 		return
 	}
 	if c.fails++; c.fails >= c.failLimit {
-		c.openTil = time.Now().Add(30 * time.Second)
+		c.openTil = time.Now().Add(breakerCooldownDur)
 		c.fails = 0
 	}
 }

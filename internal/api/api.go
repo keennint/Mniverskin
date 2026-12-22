@@ -55,6 +55,7 @@ type Server struct {
 }
 
 func New(cfg config.Config, svc *service.Service) http.Handler {
+	svc.SetLookupLimits(cfg.LookupBudgetPerMinute, cfg.LookupMaxConcurrent)
 	slots := cfg.TraceConcurrency
 	if slots < 1 {
 		slots = 4 // unset in a hand-built Config; matches the TRACE_CONCURRENCY default
@@ -117,8 +118,17 @@ func headers(next http.Handler) http.Handler {
 var unlimited = map[string]bool{"/": true, "/health": true, "/styles.css": true, "/script.js": true, "/favicon.svg": true, "/favicon.ico": true, "/skinview3d.bundle.js": true, "/providers": true, "/metrics": true, "/timings": true}
 
 func limit(cfg config.Config, next http.Handler) http.Handler {
+	g := ratelimit.New(cfg.GlobalRateLimitPerMinute)
 	l := ratelimit.New(cfg.RateLimitPerMinute)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// The deployment-wide ceiling absorbs floods cheaply; per-IP cannot catch
+		// a distributed attack, and busy single-client setups (a Discord bot) need
+		// headroom the per-IP knob would deny them.
+		if !unlimited[r.URL.Path] && !g.Allow("global") {
+			w.Header().Set("Retry-After", "60")
+			http.Error(w, "Too many requests.", http.StatusTooManyRequests)
+			return
+		}
 		if !unlimited[r.URL.Path] && !l.Allow(clientIP(cfg, r)) {
 			w.Header().Set("Retry-After", "60")
 			http.Error(w, "Too many requests.", http.StatusTooManyRequests)

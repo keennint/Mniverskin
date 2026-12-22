@@ -14,9 +14,11 @@ import (
 
 	"skinapi/internal/assets"
 	"skinapi/internal/cache"
+	"skinapi/internal/config"
 	"skinapi/internal/diskcache"
 	"skinapi/internal/metrics"
 	"skinapi/internal/provider"
+	"skinapi/internal/ratelimit"
 	"skinapi/internal/skin"
 )
 
@@ -67,8 +69,10 @@ type Service struct {
 	stagger  time.Duration
 	adaptive bool
 	br       breaker
-	missTTL  time.Duration // how long "no such player" is remembered
-	hot      sync.Map      // key -> *hotKey: lookups worth refreshing before they expire
+	missTTL  time.Duration      // how long "no such player" is remembered
+	budget   *ratelimit.Limiter // caps uncached provider lookups per minute (flood protection)
+	slots    chan struct{}      // bounds parallel provider lookups; nil = unlimited
+	hot      sync.Map           // key -> *hotKey: lookups worth refreshing before they expire
 	hotN     atomic.Int32
 }
 
@@ -131,7 +135,46 @@ func New(names []string) (*Service, error) {
 	if err != nil {
 		return nil, fmt.Errorf("bundled default skin: %w", err)
 	}
-	return &Service{order: order, cache: newResultCache(resultCacheBytes), inflight: map[string]*call{}, steve: steve, stagger: DefaultStagger, missTTL: defaultMissTTL}, nil
+	return &Service{order: order, cache: newResultCache(resultCacheBytes), inflight: map[string]*call{}, steve: steve, stagger: DefaultStagger, missTTL: defaultMissTTL,
+		budget: ratelimit.New(config.EnvInt("LOOKUP_BUDGET_PER_MINUTE", 450)),
+		slots:  lookupSlots(config.EnvInt("LOOKUP_MAX_CONCURRENT", 64))}, nil
+}
+
+// lookupSlots builds the provider-lookup semaphore; 0 disables the bound.
+func lookupSlots(n int) chan struct{} {
+	if n <= 0 {
+		return nil
+	}
+	return make(chan struct{}, n)
+}
+
+// SetLookupLimits overrides the flood-protection knobs (tests; production reads env in New).
+func (s *Service) SetLookupLimits(budgetPerMinute, maxConcurrent int) {
+	s.budget = ratelimit.New(budgetPerMinute)
+	s.slots = lookupSlots(maxConcurrent)
+}
+
+// admit reserves one provider-lookup slot and budget token. A cache hit never
+// reaches this, so shedding only affects names no source has answered yet.
+func (s *Service) admit() bool {
+	if s.slots != nil {
+		select {
+		case s.slots <- struct{}{}:
+		default:
+			return false // too many lookups already in flight
+		}
+	}
+	if s.budget != nil && !s.budget.Allow("new-lookups") {
+		s.release()
+		return false // minute budget for brand-new names exhausted
+	}
+	return true
+}
+
+func (s *Service) release() {
+	if s.slots != nil {
+		<-s.slots
+	}
 }
 
 // Default is the bundled Steve skin.
@@ -320,8 +363,15 @@ func (s *Service) run(key string, c *call, q func(context.Context) (Result, bool
 		}
 	}
 	if !fromDisk {
-		metrics.Inc("lookups_total")
-		res, degraded = q(ctx)
+		if s.admit() {
+			defer s.release()
+			metrics.Inc("lookups_total")
+			res, degraded = q(ctx)
+		} else {
+			// Flood protection shed this lookup: answer as an outage so the caller
+			// sees the degraded default (or 503/stale), never a provider hammer.
+			res = Result{Status: Unavailable}
+		}
 		switch {
 		case res.Status == Unavailable && stale != nil:
 			// Every source failed: an old copy beats an error.
