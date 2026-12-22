@@ -201,7 +201,7 @@
         "step": 0,
         "def": "",
         "vals": "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants",
-        "doc": "Set to 0 to hide that skin layer. cape=0 also hides the cape on iso 3D renders."
+        "doc": "Set to 0 to hide that skin layer."
       },
       {
         "name": "aa",
@@ -230,15 +230,15 @@
           "3dpfp"
         ],
         "opts": [
-          "0",
-          "1"
+          "true",
+          "false"
         ],
         "min": 0,
         "max": 0,
         "step": 0,
-        "def": "",
-        "vals": "0, 1",
-        "doc": "Show (1) or hide (0) the player's cape."
+        "def": "true",
+        "vals": "true, false",
+        "doc": "Show cape if available."
       },
       {
         "name": "yaw",
@@ -925,7 +925,7 @@
         "step": 0,
         "def": "",
         "vals": "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants",
-        "doc": "Set to 0 to hide that skin layer. cape=0 also hides the cape on iso 3D renders."
+        "doc": "Set to 0 to hide that skin layer."
       },
       {
         "name": "aa",
@@ -954,15 +954,15 @@
           "isobody"
         ],
         "opts": [
-          "0",
-          "1"
+          "true",
+          "false"
         ],
         "min": 0,
         "max": 0,
         "step": 0,
-        "def": "",
-        "vals": "0, 1",
-        "doc": "Show (1) or hide (0) the player's cape."
+        "def": "true",
+        "vals": "true, false",
+        "doc": "Show cape if available."
       }
     ]
   },
@@ -1057,7 +1057,7 @@
         "step": 0,
         "def": "",
         "vals": "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants",
-        "doc": "Set to 0 to hide that skin layer. cape=0 also hides the cape on iso 3D renders."
+        "doc": "Set to 0 to hide that skin layer."
       },
       {
         "name": "aa",
@@ -1086,15 +1086,15 @@
           "isobust"
         ],
         "opts": [
-          "0",
-          "1"
+          "true",
+          "false"
         ],
         "min": 0,
         "max": 0,
         "step": 0,
-        "def": "",
-        "vals": "0, 1",
-        "doc": "Show (1) or hide (0) the player's cape."
+        "def": "true",
+        "vals": "true, false",
+        "doc": "Show cape if available."
       }
     ]
   },
@@ -1189,7 +1189,7 @@
         "step": 0,
         "def": "",
         "vals": "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants",
-        "doc": "Set to 0 to hide that skin layer. cape=0 also hides the cape on iso 3D renders."
+        "doc": "Set to 0 to hide that skin layer."
       },
       {
         "name": "aa",

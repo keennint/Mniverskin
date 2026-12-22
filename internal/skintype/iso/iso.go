@@ -47,11 +47,11 @@ func (k kind) Metadata() skintype.RendererMeta {
 		{Name: "x", Kind: "num", Min: -2048, Max: 2048, Types: []string{k.name}, Vals: "-2048 to 2048", Doc: "Move the figure horizontally, in pixels."},
 		{Name: "y", Kind: "num", Min: -2048, Max: 2048, Types: []string{k.name}, Vals: "-2048 to 2048", Doc: "Move the figure vertically, in pixels."},
 		{Name: "model", Kind: "sel", Opts: []string{"slim", "classic"}, Types: []string{k.name}, Vals: "slim, classic", Doc: "Override the detected arm model."},
-		{Name: "layers", Kind: "layers", Types: []string{k.name}, Vals: "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants", Doc: "Set to 0 to hide that skin layer. cape=0 also hides the cape on iso 3D renders."},
+		{Name: "layers", Kind: "layers", Types: []string{k.name}, Vals: "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants", Doc: "Set to 0 to hide that skin layer."},
 		{Name: "aa", Kind: "sel", Opts: []string{"off", "1", "2", "3", "4"}, Types: []string{k.name}, Vals: "off, 1 to 4", Doc: "Anti-aliasing level."},
 	}
 	capeParams := []skintype.ParamMeta{
-		{Name: "cape", Kind: "sel", Opts: []string{"0", "1"}, Types: []string{k.name}, Vals: "0, 1", Doc: "Show (1) or hide (0) the player's cape."},
+		{Name: "cape", Kind: "sel", Opts: []string{"true", "false"}, Def: "true", Types: []string{k.name}, Vals: "true, false", Doc: "Show cape if available."},
 	}
 	cameraParams := []skintype.ParamMeta{
 		{Name: "yaw", Kind: "num", Min: -360, Max: 360, Types: []string{k.name}, Vals: "-360 to 360", Doc: "Camera rotation around the figure (3dpfp only)."},
