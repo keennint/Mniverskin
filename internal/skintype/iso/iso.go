@@ -48,8 +48,10 @@ func (k kind) Metadata() skintype.RendererMeta {
 		{Name: "y", Kind: "num", Min: -2048, Max: 2048, Types: []string{k.name}, Vals: "-2048 to 2048", Doc: "Move the figure vertically, in pixels."},
 		{Name: "model", Kind: "sel", Opts: []string{"slim", "classic"}, Types: []string{k.name}, Vals: "slim, classic", Doc: "Override the detected arm model."},
 		{Name: "layers", Kind: "layers", Types: []string{k.name}, Vals: "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants", Doc: "Set to 0 to hide that skin layer. cape=0 also hides the cape on iso 3D renders."},
-		{Name: "cape", Kind: "sel", Opts: []string{"0", "1"}, Types: []string{k.name}, Vals: "0, 1", Doc: "Show (1) or hide (0) the player's cape."},
 		{Name: "aa", Kind: "sel", Opts: []string{"off", "1", "2", "3", "4"}, Types: []string{k.name}, Vals: "off, 1 to 4", Doc: "Anti-aliasing level."},
+	}
+	capeParams := []skintype.ParamMeta{
+		{Name: "cape", Kind: "sel", Opts: []string{"0", "1"}, Types: []string{k.name}, Vals: "0, 1", Doc: "Show (1) or hide (0) the player's cape."},
 	}
 	cameraParams := []skintype.ParamMeta{
 		{Name: "yaw", Kind: "num", Min: -360, Max: 360, Types: []string{k.name}, Vals: "-360 to 360", Doc: "Camera rotation around the figure (3dpfp only)."},
@@ -62,7 +64,7 @@ func (k kind) Metadata() skintype.RendererMeta {
 			Label:       "3D profile picture",
 			DefaultSize: 256,
 			Desc:        "Rendered 3D figure with adjustable camera.",
-			Params:      append(baseParams, cameraParams...),
+			Params:      append(append(baseParams, capeParams...), cameraParams...),
 		}
 	case "isohead":
 		return skintype.RendererMeta{
@@ -78,7 +80,7 @@ func (k kind) Metadata() skintype.RendererMeta {
 			Label:       "Isometric bust",
 			DefaultSize: 256,
 			Desc:        "Bust in isometric projection.",
-			Params:      baseParams,
+			Params:      append(baseParams, capeParams...),
 		}
 	case "isobody":
 		return skintype.RendererMeta{
@@ -86,7 +88,7 @@ func (k kind) Metadata() skintype.RendererMeta {
 			Label:       "Isometric body",
 			DefaultSize: 256,
 			Desc:        "Body in isometric projection.",
-			Params:      baseParams,
+			Params:      append(baseParams, capeParams...),
 		}
 	}
 	return skintype.RendererMeta{Name: k.name}

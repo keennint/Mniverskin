@@ -50,22 +50,29 @@
     BODYLIKE = TYPES.filter(t => t.params?.some(p => ["view", "mirror"].includes(p.name)) ?? false).map(t => t.id);
     AAABLE = TYPES.filter(t => t.params?.some(p => p.name === "aa") ?? false).map(t => t.id);
     LAYERED = TYPES.filter(t => t.params?.some(p => p.kind === "layers") ?? false).map(t => t.id);
-    CAPE_TYPES = TYPES.filter(t => t.params?.some(p => p.name === "cape" || p.name === "layers") ?? false).map(t => t.id);
+    CAPE_TYPES = TYPES.filter(t => t.params?.some(p => p.name === "cape") ?? false).map(t => t.id);
 
-    // Merge all params from all types, deduplicate by name+types+kind
+    // Merge all params from all types, deduplicate by name+kind and merge types arrays
     const paramMap = new Map();
     for (const t of TYPES) {
       for (const p of t.params || []) {
-        const key = p.name + "|" + (p.kind || "") + "|" + JSON.stringify(p.types || [t.id]);
+        const key = p.name + "|" + (p.kind || "");
         if (!paramMap.has(key)) {
-          paramMap.set(key, { ...p, types: p.types || [t.id] });
+          paramMap.set(key, { ...p, types: [...(p.types || [t.id])] });
+        } else {
+          // Merge types arrays
+          const existing = paramMap.get(key);
+          const newTypes = p.types || [t.id];
+          for (const nt of newTypes) {
+            if (!existing.types.includes(nt)) existing.types.push(nt);
+          }
         }
       }
     }
     // Add global params
-    paramMap.set("priority|global|[\"all\"]", { name: "priority", kind: "global", types: ["all"], vals: "mojang, elyby, tlauncher, skmedix, drasl, blessing, littleskin, blessing2, blessing3", doc: "Source order: 1 Mojang, 2 Ely.by, 3 TLauncher, 4 SKMedix, 5 Drasl, 6 Blessing Skin, 7 LittleSkin, 8 and 9 extra Blessing Skin servers when configured. Unlisted sources follow as fallbacks." });
-    paramMap.set("@name{...}|global|[\"all\"]", { name: "@name{...}", kind: "global", types: ["all"], vals: "e.g. @Notch{type=bust,view=front,size=120}", doc: "Per-player exception block inside the URL. For the player called name (any case) it applies the comma-separated params; for everyone else it is ignored. One URL template can then serve all players: /bust/{player}?scale=1&@Notch{type=bust,view=front,size=120}&@jeb_{type=drops,size=82}. Blocks concatenate — multiple @Name{...} blocks can be chained." });
-    paramMap.set("default|global|[\"all\"]", { name: "default", kind: "global", types: ["all"], vals: "404", doc: "Return 404 for unknown players instead of the Steve skin." });
+    paramMap.set("priority|global", { name: "priority", kind: "global", types: ["all"], vals: "mojang, elyby, tlauncher, skmedix, drasl, blessing, littleskin, blessing2, blessing3", doc: "Source order: 1 Mojang, 2 Ely.by, 3 TLauncher, 4 SKMedix, 5 Drasl, 6 Blessing Skin, 7 LittleSkin, 8 and 9 extra Blessing Skin servers when configured. Unlisted sources follow as fallbacks." });
+    paramMap.set("@name{...}|global", { name: "@name{...}", kind: "global", types: ["all"], vals: "e.g. @Notch{type=bust,view=front,size=120}", doc: "Per-player exception block inside the URL. For the player called name (any case) it applies the comma-separated params; for everyone else it is ignored. One URL template can then serve all players: /bust/{player}?scale=1&@Notch{type=bust,view=front,size=120}&@jeb_{type=drops,size=82}. Blocks concatenate — multiple @Name{...} blocks can be chained." });
+    paramMap.set("default|global", { name: "default", kind: "global", types: ["all"], vals: "404", doc: "Return 404 for unknown players instead of the Steve skin." });
     PARAMS = Array.from(paramMap.values());
   }
 
@@ -134,7 +141,8 @@
     const u = new URLSearchParams();
     for (const [k, v] of Object.entries(query)) if (v != null && (v !== "" || k.includes("{"))) u.set(k, v);
     const s = u.toString();
-    return `${base}/${type}/${encodeURIComponent(user)}${s ? "?" + s.replace(/%40/g, "@") : ""}`;
+    // Decode %7B/%7D back to {/} for @name{...} blocks so they work in URLs
+    return `${base}/${type}/${encodeURIComponent(user)}${s ? "?" + s.replace(/%40/g, "@").replace(/%7B/g, "{").replace(/%7D/g, "}") : ""}`;
   }
 
   /* ---------- load types from /types.json ---------- */
