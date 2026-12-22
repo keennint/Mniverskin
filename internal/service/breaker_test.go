@@ -90,30 +90,61 @@ func TestBreakerReleasedProbeDoesNotStick(t *testing.T) {
 	}
 }
 
+// A late result from a call admitted before the circuit opened must not change the breaker.
+func TestBreakerIgnoresLateResultFromBeforeOpen(t *testing.T) {
+	var b breaker
+	now := time.Now()
+	b.record("p", false, false, now) // create closed state
+	if ok, _ := b.allow("p", now); !ok {
+		t.Fatal("closed circuit must allow an in-flight call")
+	}
+	for i := 0; i < breakerFailures; i++ {
+		b.allow("p", now)
+		b.record("p", false, true, now)
+	}
+	// The earlier call now finishes with a success; the breaker must stay open.
+	b.record("p", false, false, now)
+	if ok, _ := b.allow("p", now.Add(time.Second)); ok {
+		t.Fatal("a late success must not close an open circuit")
+	}
+}
+
 // A lookup skipped by a provider (for example a UUID lookup on a name-only source) and a
-// lookup whose provider is cancelled because another source won must not wedge later lookups.
+// lookup whose provider is cancelled because another source won must release the half-open
+// probe so it cannot stay open forever.
 func TestSkippedAndCancelledCallsDoNotWedgeBreaker(t *testing.T) {
 	p := &fakeProv{name: uniqueName(t, "skip-breaker"), id: 74}
 	s := newSvc(t, 0, p)
 	if r := s.Lookup(context.Background(), "alice", ""); r.Status != Found {
 		t.Fatalf("first lookup: status %v", r.Status)
 	}
-	// fakeProv is not a UUIDProvider, so the call is skipped (errSkip).
+	// Seed a tripped breaker whose cooldown has passed: the next call is the probe.
+	s.br.m[p.name] = &bstate{fails: breakerFailures, until: time.Now().Add(-time.Second)}
+	// fakeProv is not a UUIDProvider, so the call is skipped (errSkip) after allow() gave out the probe.
 	s.Lookup(context.Background(), "00000000-0000-0000-0000-000000000000", "")
 	if r := s.Lookup(context.Background(), "bob", ""); r.Status != Found {
-		t.Fatalf("lookup after skipped call was rejected by the breaker: status %v", r.Status)
+		t.Fatalf("lookup after skipped probe was rejected by the breaker: status %v", r.Status)
 	}
 
-	// A slow second provider is still in flight when the first one wins and cancels it.
+	// A slow second provider is in flight as the probe when the first one wins and cancels it.
 	first := &fakeProv{name: uniqueName(t, "cancel-first"), id: 75, delay: 50 * time.Millisecond}
 	second := &fakeProv{name: uniqueName(t, "cancel-second"), id: 76, delay: 10 * time.Second, err: skin.ErrNotFound}
 	s2 := newSvc(t, 10*time.Millisecond, first, second)
+	s2.br.m = map[string]*bstate{second.name: {fails: breakerFailures, until: time.Now().Add(-time.Second)}}
 	if r := s2.Lookup(context.Background(), "carol", ""); r.Status != Found {
 		t.Fatalf("race lookup: status %v", r.Status)
 	}
-	if ok, probe := s2.br.allow(second.name, time.Now()); !ok {
-		t.Fatal("cancelled in-flight provider must not stay breaker-open")
-	} else {
-		s2.br.release(second.name, probe)
+	// The losing goroutine releases its probe asynchronously after cancellation.
+	deadline := time.Now().Add(time.Second)
+	for {
+		ok, probe := s2.br.allow(second.name, time.Now())
+		if ok {
+			s2.br.release(second.name, probe)
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("cancelled probe must not stay breaker-open")
+		}
+		time.Sleep(time.Millisecond)
 	}
 }
