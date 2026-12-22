@@ -17,7 +17,7 @@ import (
 // before circuit opens; stagger+adaptive handles per-request failover, breaker caps herd effect.
 var (
 	// max(1, …): 0 would open the breaker on the first failure. Minimum practical value ~300.
-	breakerFailures = max(1, config.EnvInt("BREAKER_FAILURES", 10000))
+	breakerFailures = max(1, config.EnvInt("BREAKER_FAILURES", 300))
 	breakerCooldown = time.Duration(config.EnvInt("BREAKER_COOLDOWN_SECONDS", 30)) * time.Second
 )
 
