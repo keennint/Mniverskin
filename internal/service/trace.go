@@ -3,12 +3,10 @@ package service
 import (
 	"context"
 	"errors"
-	"strings"
 	"sync"
 	"time"
 
 	"skinapi/internal/metrics"
-	"skinapi/internal/provider"
 	"skinapi/internal/skin"
 )
 
@@ -80,10 +78,7 @@ func note(ctx context.Context, p string, start time.Time, err error) {
 // The skin is returned (nil when nothing was found) so callers can time renders of it.
 func (s *Service) Trace(ctx context.Context, player, priority string) (TraceResult, *skin.Skin) {
 	order := s.orderOrDefault(priority)
-	if id, isUUID := provider.ParseUUID(player); isUUID {
-		player = id
-	}
-	key := strings.ToLower(player) + ":" + orderKey(order)
+	player, key := lookupKey(player, order)
 	state := "miss"
 	if _, fresh, ok := s.cache.GetStale(key); ok {
 		state = "stale"

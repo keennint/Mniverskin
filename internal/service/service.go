@@ -258,24 +258,26 @@ func orderKey(order []provider.Provider) string {
 	return ids.String()
 }
 
+// lookupKey normalizes UUIDs (dashed and plain forms share one cache entry) and builds the key.
+func lookupKey(player string, order []provider.Provider) (string, string) {
+	if id, isUUID := provider.ParseUUID(player); isUUID {
+		player = id
+	}
+	return player, strings.ToLower(player) + ":" + orderKey(order)
+}
+
 // Lookup finds the player's skin. Concurrent lookups for the same key share one upstream run.
 func (s *Service) Lookup(ctx context.Context, player, priority string) Result {
 	order := s.orderOrDefault(priority)
-	if id, isUUID := provider.ParseUUID(player); isUUID {
-		player = id // dashed and plain forms share one cache entry
-	}
-	key := strings.ToLower(player) + ":" + orderKey(order)
+	player, key := lookupKey(player, order)
 	return s.do(ctx, key, func(ctx context.Context) (Result, bool) { return s.query(ctx, player, order) })
 }
 
 // LookupCape finds the player's cape from providers that serve one.
 func (s *Service) LookupCape(ctx context.Context, player, priority string) Result {
 	order := s.orderOrDefault(priority)
-	if id, isUUID := provider.ParseUUID(player); isUUID {
-		player = id
-	}
-	key := capeKeyPrefix + strings.ToLower(player) + ":" + orderKey(order)
-	return s.do(ctx, key, func(ctx context.Context) (Result, bool) { return s.queryCape(ctx, player, order) })
+	player, key := lookupKey(player, order)
+	return s.do(ctx, capeKeyPrefix+key, func(ctx context.Context) (Result, bool) { return s.queryCape(ctx, player, order) })
 }
 
 func (s *Service) do(ctx context.Context, key string, q func(context.Context) (Result, bool)) Result {
@@ -387,10 +389,8 @@ func (s *Service) run(key string, c *call, q func(context.Context) (Result, bool
 // Peek returns the skin currently cached for a lookup (fresh or stale) without any network use.
 func (s *Service) Peek(player, priority string) (*skin.Skin, bool) {
 	order := s.orderOrDefault(priority)
-	if id, isUUID := provider.ParseUUID(player); isUUID {
-		player = id
-	}
-	r, _, ok := s.cache.GetStale(strings.ToLower(player) + ":" + orderKey(order))
+	_, key := lookupKey(player, order)
+	r, _, ok := s.cache.GetStale(key)
 	if !ok || r.Status != Found || r.Skin == nil {
 		return nil, false
 	}

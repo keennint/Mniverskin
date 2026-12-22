@@ -125,7 +125,7 @@
   }
 
   /* ---------- tabs ---------- */
-  const tabs = $$('[role=tab]');
+  const tabs = $$("[role=tab]");
   const panels = { "tab-docs": $("#panel-docs"), "tab-live": $("#panel-live"), "tab-play": $("#panel-play") };
   let playReady = false;
 
@@ -137,7 +137,7 @@
       panels[t.id].hidden = !on;
     }
     if (focus) tab.focus({ preventScroll: true });
-    if (!(tab.id === 'tab-docs' && location.hash.startsWith('#d-'))) scrollTo(0, 0);
+    if (!(tab.id === "tab-docs" && location.hash.startsWith("#d-"))) scrollTo(0, 0);
     if (hash && !(tab.id === "tab-play" && location.hash.startsWith("#playground"))) history.replaceState(null, "", { "tab-play": "#playground", "tab-live": "#live" }[tab.id] || "#docs");
     if (tab.id === "tab-play") initPlayground();
     if (tab.id === "tab-live") startLive(); else stopLive();
@@ -166,7 +166,6 @@
     }
   }
   addEventListener("hashchange", routeFromHash);
-
 
   /* ---------- live: lookup trace and source health ---------- */
   const OUTCOME_TEXT = { found: "found", not_found: "not found", error: "error", skipped: "skipped", breaker_open: "paused", cancelled: "cancelled", not_asked: "not asked" };
