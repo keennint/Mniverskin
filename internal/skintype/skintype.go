@@ -23,25 +23,25 @@ type RenderFunc func(s *skin.Skin, slim bool, size int) *image.NRGBA
 
 // RendererMeta describes a renderer for the playground/docs.
 type RendererMeta struct {
-	Name        string      // e.g. "avatar"
-	Label       string      // e.g. "Avatar"
-	DefaultSize int         // e.g. 64
-	Desc        string      // one-line description
-	Params      []ParamMeta // supported parameters
+	Name        string      `json:"id"`     // e.g. "avatar"
+	Label       string      `json:"name"`   // e.g. "Avatar"
+	DefaultSize int         `json:"size"`   // e.g. 64
+	Desc        string      `json:"desc"`   // one-line description
+	Params      []ParamMeta `json:"params"` // supported parameters
 }
 
 // ParamMeta mirrors script.js PARAMS entries.
 type ParamMeta struct {
-	Name  string   // "size"
-	Kind  string   // "num", "sel", "range", "layers", "global"
-	Types []string // which type IDs this applies to
-	Opts  []string // for "sel" kind
-	Min   float64  // for "num"/"range"
-	Max   float64
-	Step  float64
-	Def   string
-	Vals  string // human-readable "8 to 512"
-	Doc   string
+	Name  string   `json:"name"`  // "size"
+	Kind  string   `json:"kind"`  // "num", "sel", "range", "layers", "global"
+	Types []string `json:"types"` // which type IDs this applies to
+	Opts  []string `json:"opts"`  // for "sel" kind
+	Min   float64  `json:"min"`   // for "num"/"range"
+	Max   float64  `json:"max"`
+	Step  float64  `json:"step"`
+	Def   string   `json:"def"`
+	Vals  string   `json:"vals"` // human-readable "8 to 512"
+	Doc   string   `json:"doc"`
 }
 
 // Renderer is an image skin type served at /{name}/{player}[/{size}][.png].

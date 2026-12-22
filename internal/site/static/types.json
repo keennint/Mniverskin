@@ -1,68 +1,68 @@
 [
   {
-    "Name": "3d",
-    "Label": "3D Viewer",
-    "DefaultSize": 512,
-    "Desc": "Interactive 3D skin viewer (WebGL).",
-    "Params": [
+    "id": "3d",
+    "name": "3D Viewer",
+    "size": 512,
+    "desc": "Interactive 3D skin viewer (WebGL).",
+    "params": [
       {
-        "Name": "model",
-        "Kind": "sel",
-        "Types": [
+        "name": "model",
+        "kind": "sel",
+        "types": [
           "3d"
         ],
-        "Opts": [
+        "opts": [
           "slim",
           "classic"
         ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "slim, classic",
-        "Doc": "Override the detected arm model."
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "slim, classic",
+        "doc": "Override the detected arm model."
       },
       {
-        "Name": "bg",
-        "Kind": "sel",
-        "Types": [
+        "name": "bg",
+        "kind": "sel",
+        "types": [
           "3d"
         ],
-        "Opts": [
+        "opts": [
           "transparent",
           "0f172a"
         ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "transparent, 0f172a",
-        "Doc": "Background color (hex without #) or transparent."
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "transparent, 0f172a",
+        "doc": "Background color (hex without #) or transparent."
       },
       {
-        "Name": "rotate",
-        "Kind": "sel",
-        "Types": [
+        "name": "rotate",
+        "kind": "sel",
+        "types": [
           "3d"
         ],
-        "Opts": [
+        "opts": [
           "true",
           "false"
         ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "true",
-        "Vals": "true, false",
-        "Doc": "Auto-rotate the figure (when no user interaction)."
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "true",
+        "vals": "true, false",
+        "doc": "Auto-rotate the figure (when no user interaction)."
       },
       {
-        "Name": "animation",
-        "Kind": "sel",
-        "Types": [
+        "name": "animation",
+        "kind": "sel",
+        "types": [
           "3d"
         ],
-        "Opts": [
+        "opts": [
           "walk",
           "run",
           "idle",
@@ -70,1482 +70,1482 @@
           "fly",
           "crouch"
         ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "walk",
-        "Vals": "walk, run, idle, wave, fly, crouch",
-        "Doc": "Animation to play."
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "walk",
+        "vals": "walk, run, idle, wave, fly, crouch",
+        "doc": "Animation to play."
       },
       {
-        "Name": "cape",
-        "Kind": "sel",
-        "Types": [
+        "name": "cape",
+        "kind": "sel",
+        "types": [
           "3d"
         ],
-        "Opts": [
+        "opts": [
           "true",
           "false"
         ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "true",
-        "Vals": "true, false",
-        "Doc": "Show cape if available."
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "true",
+        "vals": "true, false",
+        "doc": "Show cape if available."
       },
       {
-        "Name": "layers",
-        "Kind": "layers",
-        "Types": [
+        "name": "layers",
+        "kind": "layers",
+        "types": [
           "3d"
         ],
-        "Opts": null,
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants",
-        "Doc": "Set to 0 to hide that skin layer."
+        "opts": null,
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants",
+        "doc": "Set to 0 to hide that skin layer."
       }
     ]
   },
   {
-    "Name": "3dpfp",
-    "Label": "3D profile picture",
-    "DefaultSize": 256,
-    "Desc": "Rendered 3D figure with adjustable camera.",
-    "Params": [
+    "id": "3dpfp",
+    "name": "3D profile picture",
+    "size": 256,
+    "desc": "Rendered 3D figure with adjustable camera.",
+    "params": [
       {
-        "Name": "size",
-        "Kind": "num",
-        "Types": [
+        "name": "size",
+        "kind": "num",
+        "types": [
           "3dpfp"
         ],
-        "Opts": null,
-        "Min": 8,
-        "Max": 512,
-        "Step": 0,
-        "Def": "",
-        "Vals": "8 to 512",
-        "Doc": "Output size in pixels (also accepted as a path segment)."
+        "opts": null,
+        "min": 8,
+        "max": 512,
+        "step": 0,
+        "def": "",
+        "vals": "8 to 512",
+        "doc": "Output size in pixels (also accepted as a path segment)."
       },
       {
-        "Name": "scale",
-        "Kind": "range",
-        "Types": [
+        "name": "scale",
+        "kind": "range",
+        "types": [
           "3dpfp"
         ],
-        "Opts": null,
-        "Min": 0.1,
-        "Max": 4,
-        "Step": 0.1,
-        "Def": "1",
-        "Vals": "0.1 to 4",
-        "Doc": "Zoom the figure inside the image."
+        "opts": null,
+        "min": 0.1,
+        "max": 4,
+        "step": 0.1,
+        "def": "1",
+        "vals": "0.1 to 4",
+        "doc": "Zoom the figure inside the image."
       },
       {
-        "Name": "x",
-        "Kind": "num",
-        "Types": [
+        "name": "x",
+        "kind": "num",
+        "types": [
           "3dpfp"
         ],
-        "Opts": null,
-        "Min": -2048,
-        "Max": 2048,
-        "Step": 0,
-        "Def": "",
-        "Vals": "-2048 to 2048",
-        "Doc": "Move the figure horizontally, in pixels."
+        "opts": null,
+        "min": -2048,
+        "max": 2048,
+        "step": 0,
+        "def": "",
+        "vals": "-2048 to 2048",
+        "doc": "Move the figure horizontally, in pixels."
       },
       {
-        "Name": "y",
-        "Kind": "num",
-        "Types": [
+        "name": "y",
+        "kind": "num",
+        "types": [
           "3dpfp"
         ],
-        "Opts": null,
-        "Min": -2048,
-        "Max": 2048,
-        "Step": 0,
-        "Def": "",
-        "Vals": "-2048 to 2048",
-        "Doc": "Move the figure vertically, in pixels."
+        "opts": null,
+        "min": -2048,
+        "max": 2048,
+        "step": 0,
+        "def": "",
+        "vals": "-2048 to 2048",
+        "doc": "Move the figure vertically, in pixels."
       },
       {
-        "Name": "model",
-        "Kind": "sel",
-        "Types": [
+        "name": "model",
+        "kind": "sel",
+        "types": [
           "3dpfp"
         ],
-        "Opts": [
+        "opts": [
           "slim",
           "classic"
         ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "slim, classic",
-        "Doc": "Override the detected arm model."
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "slim, classic",
+        "doc": "Override the detected arm model."
       },
       {
-        "Name": "yaw",
-        "Kind": "num",
-        "Types": [
+        "name": "yaw",
+        "kind": "num",
+        "types": [
           "3dpfp"
         ],
-        "Opts": null,
-        "Min": -360,
-        "Max": 360,
-        "Step": 0,
-        "Def": "",
-        "Vals": "-360 to 360",
-        "Doc": "Camera rotation around the figure."
+        "opts": null,
+        "min": -360,
+        "max": 360,
+        "step": 0,
+        "def": "",
+        "vals": "-360 to 360",
+        "doc": "Camera rotation around the figure."
       },
       {
-        "Name": "pitch",
-        "Kind": "num",
-        "Types": [
+        "name": "pitch",
+        "kind": "num",
+        "types": [
           "3dpfp"
         ],
-        "Opts": null,
-        "Min": -90,
-        "Max": 90,
-        "Step": 0,
-        "Def": "",
-        "Vals": "-90 to 90",
-        "Doc": "Camera tilt."
+        "opts": null,
+        "min": -90,
+        "max": 90,
+        "step": 0,
+        "def": "",
+        "vals": "-90 to 90",
+        "doc": "Camera tilt."
       },
       {
-        "Name": "layers",
-        "Kind": "layers",
-        "Types": [
+        "name": "layers",
+        "kind": "layers",
+        "types": [
           "3dpfp"
         ],
-        "Opts": null,
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants",
-        "Doc": "Set to 0 to hide that skin layer. cape=0 also hides the cape on iso 3D renders."
+        "opts": null,
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants",
+        "doc": "Set to 0 to hide that skin layer. cape=0 also hides the cape on iso 3D renders."
       },
       {
-        "Name": "aa",
-        "Kind": "sel",
-        "Types": [
+        "name": "aa",
+        "kind": "sel",
+        "types": [
           "3dpfp"
         ],
-        "Opts": [
+        "opts": [
           "off",
           "1",
           "2",
           "3",
           "4"
         ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "off, 1 to 4",
-        "Doc": "Anti-aliasing level."
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "off, 1 to 4",
+        "doc": "Anti-aliasing level."
       }
     ]
   },
   {
-    "Name": "avatar",
-    "Label": "Avatar",
-    "DefaultSize": 64,
-    "Desc": "Front of the head with the hat layer. Use ?view=back for the back of the head.",
-    "Params": [
+    "id": "avatar",
+    "name": "Avatar",
+    "size": 64,
+    "desc": "Front of the head with the hat layer. Use ?view=back for the back of the head.",
+    "params": [
       {
-        "Name": "size",
-        "Kind": "num",
-        "Types": [
+        "name": "size",
+        "kind": "num",
+        "types": [
           "avatar"
         ],
-        "Opts": null,
-        "Min": 8,
-        "Max": 512,
-        "Step": 0,
-        "Def": "",
-        "Vals": "8 to 512",
-        "Doc": "Output size in pixels (also accepted as a path segment)."
+        "opts": null,
+        "min": 8,
+        "max": 512,
+        "step": 0,
+        "def": "",
+        "vals": "8 to 512",
+        "doc": "Output size in pixels (also accepted as a path segment)."
       },
       {
-        "Name": "scale",
-        "Kind": "range",
-        "Types": [
+        "name": "scale",
+        "kind": "range",
+        "types": [
           "avatar"
         ],
-        "Opts": null,
-        "Min": 0.1,
-        "Max": 4,
-        "Step": 0.1,
-        "Def": "1",
-        "Vals": "0.1 to 4",
-        "Doc": "Zoom the figure inside the image."
+        "opts": null,
+        "min": 0.1,
+        "max": 4,
+        "step": 0.1,
+        "def": "1",
+        "vals": "0.1 to 4",
+        "doc": "Zoom the figure inside the image."
       },
       {
-        "Name": "x",
-        "Kind": "num",
-        "Types": [
+        "name": "x",
+        "kind": "num",
+        "types": [
           "avatar"
         ],
-        "Opts": null,
-        "Min": -2048,
-        "Max": 2048,
-        "Step": 0,
-        "Def": "",
-        "Vals": "-2048 to 2048",
-        "Doc": "Move the figure horizontally, in pixels."
+        "opts": null,
+        "min": -2048,
+        "max": 2048,
+        "step": 0,
+        "def": "",
+        "vals": "-2048 to 2048",
+        "doc": "Move the figure horizontally, in pixels."
       },
       {
-        "Name": "y",
-        "Kind": "num",
-        "Types": [
+        "name": "y",
+        "kind": "num",
+        "types": [
           "avatar"
         ],
-        "Opts": null,
-        "Min": -2048,
-        "Max": 2048,
-        "Step": 0,
-        "Def": "",
-        "Vals": "-2048 to 2048",
-        "Doc": "Move the figure vertically, in pixels."
+        "opts": null,
+        "min": -2048,
+        "max": 2048,
+        "step": 0,
+        "def": "",
+        "vals": "-2048 to 2048",
+        "doc": "Move the figure vertically, in pixels."
       },
       {
-        "Name": "model",
-        "Kind": "sel",
-        "Types": [
+        "name": "model",
+        "kind": "sel",
+        "types": [
           "avatar"
         ],
-        "Opts": [
+        "opts": [
           "slim",
           "classic"
         ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "slim, classic",
-        "Doc": "Override the detected arm model."
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "slim, classic",
+        "doc": "Override the detected arm model."
       },
       {
-        "Name": "view",
-        "Kind": "sel",
-        "Types": [
+        "name": "view",
+        "kind": "sel",
+        "types": [
           "avatar"
         ],
-        "Opts": [
+        "opts": [
           "front",
           "back"
         ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "front, back",
-        "Doc": "Which side to show (back uses different skin pixels; mirror flips horizontally)."
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "front, back",
+        "doc": "Which side to show (back uses different skin pixels; mirror flips horizontally)."
       },
       {
-        "Name": "mirror",
-        "Kind": "sel",
-        "Types": [
+        "name": "mirror",
+        "kind": "sel",
+        "types": [
           "avatar"
         ],
-        "Opts": [
+        "opts": [
           "left",
           "right"
         ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "left, right",
-        "Doc": "Mirror the figure (flips horizontally)."
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "left, right",
+        "doc": "Mirror the figure (flips horizontally)."
       }
     ]
   },
   {
-    "Name": "body",
-    "Label": "Body",
-    "DefaultSize": 100,
-    "Desc": "Full body, front or back.",
-    "Params": [
+    "id": "body",
+    "name": "Body",
+    "size": 100,
+    "desc": "Full body, front or back.",
+    "params": [
       {
-        "Name": "size",
-        "Kind": "num",
-        "Types": [
+        "name": "size",
+        "kind": "num",
+        "types": [
           "body"
         ],
-        "Opts": null,
-        "Min": 8,
-        "Max": 512,
-        "Step": 0,
-        "Def": "",
-        "Vals": "8 to 512",
-        "Doc": "Output size in pixels (also accepted as a path segment)."
+        "opts": null,
+        "min": 8,
+        "max": 512,
+        "step": 0,
+        "def": "",
+        "vals": "8 to 512",
+        "doc": "Output size in pixels (also accepted as a path segment)."
       },
       {
-        "Name": "scale",
-        "Kind": "range",
-        "Types": [
+        "name": "scale",
+        "kind": "range",
+        "types": [
           "body"
         ],
-        "Opts": null,
-        "Min": 0.1,
-        "Max": 4,
-        "Step": 0.1,
-        "Def": "1",
-        "Vals": "0.1 to 4",
-        "Doc": "Zoom the figure inside the image."
+        "opts": null,
+        "min": 0.1,
+        "max": 4,
+        "step": 0.1,
+        "def": "1",
+        "vals": "0.1 to 4",
+        "doc": "Zoom the figure inside the image."
       },
       {
-        "Name": "x",
-        "Kind": "num",
-        "Types": [
+        "name": "x",
+        "kind": "num",
+        "types": [
           "body"
         ],
-        "Opts": null,
-        "Min": -2048,
-        "Max": 2048,
-        "Step": 0,
-        "Def": "",
-        "Vals": "-2048 to 2048",
-        "Doc": "Move the figure horizontally, in pixels."
+        "opts": null,
+        "min": -2048,
+        "max": 2048,
+        "step": 0,
+        "def": "",
+        "vals": "-2048 to 2048",
+        "doc": "Move the figure horizontally, in pixels."
       },
       {
-        "Name": "y",
-        "Kind": "num",
-        "Types": [
+        "name": "y",
+        "kind": "num",
+        "types": [
           "body"
         ],
-        "Opts": null,
-        "Min": -2048,
-        "Max": 2048,
-        "Step": 0,
-        "Def": "",
-        "Vals": "-2048 to 2048",
-        "Doc": "Move the figure vertically, in pixels."
+        "opts": null,
+        "min": -2048,
+        "max": 2048,
+        "step": 0,
+        "def": "",
+        "vals": "-2048 to 2048",
+        "doc": "Move the figure vertically, in pixels."
       },
       {
-        "Name": "model",
-        "Kind": "sel",
-        "Types": [
+        "name": "model",
+        "kind": "sel",
+        "types": [
           "body"
         ],
-        "Opts": [
+        "opts": [
           "slim",
           "classic"
         ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "slim, classic",
-        "Doc": "Override the detected arm model."
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "slim, classic",
+        "doc": "Override the detected arm model."
       },
       {
-        "Name": "view",
-        "Kind": "sel",
-        "Types": [
+        "name": "view",
+        "kind": "sel",
+        "types": [
           "body"
         ],
-        "Opts": [
+        "opts": [
           "front",
           "back"
         ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "front, back",
-        "Doc": "Which side to show."
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "front, back",
+        "doc": "Which side to show."
       },
       {
-        "Name": "mirror",
-        "Kind": "sel",
-        "Types": [
+        "name": "mirror",
+        "kind": "sel",
+        "types": [
           "body"
         ],
-        "Opts": [
+        "opts": [
           "left",
           "right"
         ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "left, right",
-        "Doc": "Mirror the figure."
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "left, right",
+        "doc": "Mirror the figure."
       },
       {
-        "Name": "layers",
-        "Kind": "layers",
-        "Types": [
+        "name": "layers",
+        "kind": "layers",
+        "types": [
           "body"
         ],
-        "Opts": null,
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants",
-        "Doc": "Set to 0 to hide that skin layer."
+        "opts": null,
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants",
+        "doc": "Set to 0 to hide that skin layer."
       }
     ]
   },
   {
-    "Name": "bust",
-    "Label": "Bust",
-    "DefaultSize": 100,
-    "Desc": "Head and shoulders, second layer included.",
-    "Params": [
+    "id": "bust",
+    "name": "Bust",
+    "size": 100,
+    "desc": "Head and shoulders, second layer included.",
+    "params": [
       {
-        "Name": "size",
-        "Kind": "num",
-        "Types": [
+        "name": "size",
+        "kind": "num",
+        "types": [
           "bust"
         ],
-        "Opts": null,
-        "Min": 8,
-        "Max": 512,
-        "Step": 0,
-        "Def": "",
-        "Vals": "8 to 512",
-        "Doc": "Output size in pixels (also accepted as a path segment)."
+        "opts": null,
+        "min": 8,
+        "max": 512,
+        "step": 0,
+        "def": "",
+        "vals": "8 to 512",
+        "doc": "Output size in pixels (also accepted as a path segment)."
       },
       {
-        "Name": "scale",
-        "Kind": "range",
-        "Types": [
+        "name": "scale",
+        "kind": "range",
+        "types": [
           "bust"
         ],
-        "Opts": null,
-        "Min": 0.1,
-        "Max": 4,
-        "Step": 0.1,
-        "Def": "1",
-        "Vals": "0.1 to 4",
-        "Doc": "Zoom the figure inside the image."
+        "opts": null,
+        "min": 0.1,
+        "max": 4,
+        "step": 0.1,
+        "def": "1",
+        "vals": "0.1 to 4",
+        "doc": "Zoom the figure inside the image."
       },
       {
-        "Name": "x",
-        "Kind": "num",
-        "Types": [
+        "name": "x",
+        "kind": "num",
+        "types": [
           "bust"
         ],
-        "Opts": null,
-        "Min": -2048,
-        "Max": 2048,
-        "Step": 0,
-        "Def": "",
-        "Vals": "-2048 to 2048",
-        "Doc": "Move the figure horizontally, in pixels."
+        "opts": null,
+        "min": -2048,
+        "max": 2048,
+        "step": 0,
+        "def": "",
+        "vals": "-2048 to 2048",
+        "doc": "Move the figure horizontally, in pixels."
       },
       {
-        "Name": "y",
-        "Kind": "num",
-        "Types": [
+        "name": "y",
+        "kind": "num",
+        "types": [
           "bust"
         ],
-        "Opts": null,
-        "Min": -2048,
-        "Max": 2048,
-        "Step": 0,
-        "Def": "",
-        "Vals": "-2048 to 2048",
-        "Doc": "Move the figure vertically, in pixels."
+        "opts": null,
+        "min": -2048,
+        "max": 2048,
+        "step": 0,
+        "def": "",
+        "vals": "-2048 to 2048",
+        "doc": "Move the figure vertically, in pixels."
       },
       {
-        "Name": "model",
-        "Kind": "sel",
-        "Types": [
+        "name": "model",
+        "kind": "sel",
+        "types": [
           "bust"
         ],
-        "Opts": [
+        "opts": [
           "slim",
           "classic"
         ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "slim, classic",
-        "Doc": "Override the detected arm model."
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "slim, classic",
+        "doc": "Override the detected arm model."
       },
       {
-        "Name": "view",
-        "Kind": "sel",
-        "Types": [
+        "name": "view",
+        "kind": "sel",
+        "types": [
           "bust"
         ],
-        "Opts": [
+        "opts": [
           "front",
           "back"
         ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "front, back",
-        "Doc": "Which side to show."
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "front, back",
+        "doc": "Which side to show."
       },
       {
-        "Name": "mirror",
-        "Kind": "sel",
-        "Types": [
+        "name": "mirror",
+        "kind": "sel",
+        "types": [
           "bust"
         ],
-        "Opts": [
+        "opts": [
           "left",
           "right"
         ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "left, right",
-        "Doc": "Mirror the figure."
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "left, right",
+        "doc": "Mirror the figure."
       },
       {
-        "Name": "layers",
-        "Kind": "layers",
-        "Types": [
+        "name": "layers",
+        "kind": "layers",
+        "types": [
           "bust"
         ],
-        "Opts": null,
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants",
-        "Doc": "Set to 0 to hide that skin layer."
+        "opts": null,
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants",
+        "doc": "Set to 0 to hide that skin layer."
       }
     ]
   },
   {
-    "Name": "download",
-    "Label": "Download",
-    "DefaultSize": 64,
-    "Desc": "Raw skin texture as a file download.",
-    "Params": [
+    "id": "download",
+    "name": "Download",
+    "size": 64,
+    "desc": "Raw skin texture as a file download.",
+    "params": [
       {
-        "Name": "model",
-        "Kind": "sel",
-        "Types": [
+        "name": "model",
+        "kind": "sel",
+        "types": [
           "download"
         ],
-        "Opts": [
+        "opts": [
           "slim",
           "classic"
         ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "slim, classic",
-        "Doc": "Override the detected arm model."
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "slim, classic",
+        "doc": "Override the detected arm model."
       }
     ]
   },
   {
-    "Name": "drops",
-    "Label": "Drops",
-    "DefaultSize": 128,
-    "Desc": "Figure with a drop shadow (2D only flat render).",
-    "Params": [
+    "id": "drops",
+    "name": "Drops",
+    "size": 128,
+    "desc": "Figure with a drop shadow (2D only flat render).",
+    "params": [
       {
-        "Name": "size",
-        "Kind": "num",
-        "Types": [
+        "name": "size",
+        "kind": "num",
+        "types": [
           "drops"
         ],
-        "Opts": null,
-        "Min": 8,
-        "Max": 512,
-        "Step": 0,
-        "Def": "",
-        "Vals": "8 to 512",
-        "Doc": "Output size in pixels (also accepted as a path segment)."
+        "opts": null,
+        "min": 8,
+        "max": 512,
+        "step": 0,
+        "def": "",
+        "vals": "8 to 512",
+        "doc": "Output size in pixels (also accepted as a path segment)."
       },
       {
-        "Name": "scale",
-        "Kind": "range",
-        "Types": [
+        "name": "scale",
+        "kind": "range",
+        "types": [
           "drops"
         ],
-        "Opts": null,
-        "Min": 0.1,
-        "Max": 4,
-        "Step": 0.1,
-        "Def": "1",
-        "Vals": "0.1 to 4",
-        "Doc": "Zoom the figure inside the image."
+        "opts": null,
+        "min": 0.1,
+        "max": 4,
+        "step": 0.1,
+        "def": "1",
+        "vals": "0.1 to 4",
+        "doc": "Zoom the figure inside the image."
       },
       {
-        "Name": "x",
-        "Kind": "num",
-        "Types": [
+        "name": "x",
+        "kind": "num",
+        "types": [
           "drops"
         ],
-        "Opts": null,
-        "Min": -2048,
-        "Max": 2048,
-        "Step": 0,
-        "Def": "",
-        "Vals": "-2048 to 2048",
-        "Doc": "Move the figure horizontally, in pixels."
+        "opts": null,
+        "min": -2048,
+        "max": 2048,
+        "step": 0,
+        "def": "",
+        "vals": "-2048 to 2048",
+        "doc": "Move the figure horizontally, in pixels."
       },
       {
-        "Name": "y",
-        "Kind": "num",
-        "Types": [
+        "name": "y",
+        "kind": "num",
+        "types": [
           "drops"
         ],
-        "Opts": null,
-        "Min": -2048,
-        "Max": 2048,
-        "Step": 0,
-        "Def": "",
-        "Vals": "-2048 to 2048",
-        "Doc": "Move the figure vertically, in pixels."
+        "opts": null,
+        "min": -2048,
+        "max": 2048,
+        "step": 0,
+        "def": "",
+        "vals": "-2048 to 2048",
+        "doc": "Move the figure vertically, in pixels."
       },
       {
-        "Name": "model",
-        "Kind": "sel",
-        "Types": [
+        "name": "model",
+        "kind": "sel",
+        "types": [
           "drops"
         ],
-        "Opts": [
+        "opts": [
           "slim",
           "classic"
         ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "slim, classic",
-        "Doc": "Override the detected arm model."
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "slim, classic",
+        "doc": "Override the detected arm model."
       },
       {
-        "Name": "view",
-        "Kind": "sel",
-        "Types": [
+        "name": "view",
+        "kind": "sel",
+        "types": [
           "drops"
         ],
-        "Opts": [
+        "opts": [
           "front",
           "back"
         ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "front, back",
-        "Doc": "Which side to show."
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "front, back",
+        "doc": "Which side to show."
       },
       {
-        "Name": "mirror",
-        "Kind": "sel",
-        "Types": [
+        "name": "mirror",
+        "kind": "sel",
+        "types": [
           "drops"
         ],
-        "Opts": [
+        "opts": [
           "left",
           "right"
         ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "left, right",
-        "Doc": "Mirror the figure."
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "left, right",
+        "doc": "Mirror the figure."
       },
       {
-        "Name": "layers",
-        "Kind": "layers",
-        "Types": [
+        "name": "layers",
+        "kind": "layers",
+        "types": [
           "drops"
         ],
-        "Opts": null,
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants",
-        "Doc": "Set to 0 to hide that skin layer."
+        "opts": null,
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants",
+        "doc": "Set to 0 to hide that skin layer."
       },
       {
-        "Name": "outline",
-        "Kind": "sel",
-        "Types": [
+        "name": "outline",
+        "kind": "sel",
+        "types": [
           "drops"
         ],
-        "Opts": [
+        "opts": [
           "on",
           "off"
         ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "on",
-        "Vals": "on, off",
-        "Doc": "Darkened outline around the head, arms and legs."
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "on",
+        "vals": "on, off",
+        "doc": "Darkened outline around the head, arms and legs."
       },
       {
-        "Name": "aa",
-        "Kind": "sel",
-        "Types": [
+        "name": "aa",
+        "kind": "sel",
+        "types": [
           "drops"
         ],
-        "Opts": [
+        "opts": [
           "off",
           "1",
           "2",
           "3",
           "4"
         ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "off, 1 to 4",
-        "Doc": "Anti-aliasing level."
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "off, 1 to 4",
+        "doc": "Anti-aliasing level."
       }
     ]
   },
   {
-    "Name": "isobody",
-    "Label": "Isometric body",
-    "DefaultSize": 256,
-    "Desc": "Body in isometric projection.",
-    "Params": [
+    "id": "isobody",
+    "name": "Isometric body",
+    "size": 256,
+    "desc": "Body in isometric projection.",
+    "params": [
       {
-        "Name": "size",
-        "Kind": "num",
-        "Types": [
+        "name": "size",
+        "kind": "num",
+        "types": [
           "isobody"
         ],
-        "Opts": null,
-        "Min": 8,
-        "Max": 512,
-        "Step": 0,
-        "Def": "",
-        "Vals": "8 to 512",
-        "Doc": "Output size in pixels (also accepted as a path segment)."
+        "opts": null,
+        "min": 8,
+        "max": 512,
+        "step": 0,
+        "def": "",
+        "vals": "8 to 512",
+        "doc": "Output size in pixels (also accepted as a path segment)."
       },
       {
-        "Name": "scale",
-        "Kind": "range",
-        "Types": [
+        "name": "scale",
+        "kind": "range",
+        "types": [
           "isobody"
         ],
-        "Opts": null,
-        "Min": 0.1,
-        "Max": 4,
-        "Step": 0.1,
-        "Def": "1",
-        "Vals": "0.1 to 4",
-        "Doc": "Zoom the figure inside the image."
+        "opts": null,
+        "min": 0.1,
+        "max": 4,
+        "step": 0.1,
+        "def": "1",
+        "vals": "0.1 to 4",
+        "doc": "Zoom the figure inside the image."
       },
       {
-        "Name": "x",
-        "Kind": "num",
-        "Types": [
+        "name": "x",
+        "kind": "num",
+        "types": [
           "isobody"
         ],
-        "Opts": null,
-        "Min": -2048,
-        "Max": 2048,
-        "Step": 0,
-        "Def": "",
-        "Vals": "-2048 to 2048",
-        "Doc": "Move the figure horizontally, in pixels."
+        "opts": null,
+        "min": -2048,
+        "max": 2048,
+        "step": 0,
+        "def": "",
+        "vals": "-2048 to 2048",
+        "doc": "Move the figure horizontally, in pixels."
       },
       {
-        "Name": "y",
-        "Kind": "num",
-        "Types": [
+        "name": "y",
+        "kind": "num",
+        "types": [
           "isobody"
         ],
-        "Opts": null,
-        "Min": -2048,
-        "Max": 2048,
-        "Step": 0,
-        "Def": "",
-        "Vals": "-2048 to 2048",
-        "Doc": "Move the figure vertically, in pixels."
+        "opts": null,
+        "min": -2048,
+        "max": 2048,
+        "step": 0,
+        "def": "",
+        "vals": "-2048 to 2048",
+        "doc": "Move the figure vertically, in pixels."
       },
       {
-        "Name": "model",
-        "Kind": "sel",
-        "Types": [
+        "name": "model",
+        "kind": "sel",
+        "types": [
           "isobody"
         ],
-        "Opts": [
+        "opts": [
           "slim",
           "classic"
         ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "slim, classic",
-        "Doc": "Override the detected arm model."
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "slim, classic",
+        "doc": "Override the detected arm model."
       },
       {
-        "Name": "yaw",
-        "Kind": "num",
-        "Types": [
+        "name": "yaw",
+        "kind": "num",
+        "types": [
           "isobody"
         ],
-        "Opts": null,
-        "Min": -360,
-        "Max": 360,
-        "Step": 0,
-        "Def": "",
-        "Vals": "-360 to 360",
-        "Doc": "Camera rotation around the figure."
+        "opts": null,
+        "min": -360,
+        "max": 360,
+        "step": 0,
+        "def": "",
+        "vals": "-360 to 360",
+        "doc": "Camera rotation around the figure."
       },
       {
-        "Name": "pitch",
-        "Kind": "num",
-        "Types": [
+        "name": "pitch",
+        "kind": "num",
+        "types": [
           "isobody"
         ],
-        "Opts": null,
-        "Min": -90,
-        "Max": 90,
-        "Step": 0,
-        "Def": "",
-        "Vals": "-90 to 90",
-        "Doc": "Camera tilt."
+        "opts": null,
+        "min": -90,
+        "max": 90,
+        "step": 0,
+        "def": "",
+        "vals": "-90 to 90",
+        "doc": "Camera tilt."
       },
       {
-        "Name": "layers",
-        "Kind": "layers",
-        "Types": [
+        "name": "layers",
+        "kind": "layers",
+        "types": [
           "isobody"
         ],
-        "Opts": null,
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants",
-        "Doc": "Set to 0 to hide that skin layer. cape=0 also hides the cape on iso 3D renders."
+        "opts": null,
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants",
+        "doc": "Set to 0 to hide that skin layer. cape=0 also hides the cape on iso 3D renders."
       },
       {
-        "Name": "aa",
-        "Kind": "sel",
-        "Types": [
+        "name": "aa",
+        "kind": "sel",
+        "types": [
           "isobody"
         ],
-        "Opts": [
+        "opts": [
           "off",
           "1",
           "2",
           "3",
           "4"
         ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "off, 1 to 4",
-        "Doc": "Anti-aliasing level."
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "off, 1 to 4",
+        "doc": "Anti-aliasing level."
       }
     ]
   },
   {
-    "Name": "isobust",
-    "Label": "Isometric bust",
-    "DefaultSize": 256,
-    "Desc": "Bust in isometric projection.",
-    "Params": [
+    "id": "isobust",
+    "name": "Isometric bust",
+    "size": 256,
+    "desc": "Bust in isometric projection.",
+    "params": [
       {
-        "Name": "size",
-        "Kind": "num",
-        "Types": [
+        "name": "size",
+        "kind": "num",
+        "types": [
           "isobust"
         ],
-        "Opts": null,
-        "Min": 8,
-        "Max": 512,
-        "Step": 0,
-        "Def": "",
-        "Vals": "8 to 512",
-        "Doc": "Output size in pixels (also accepted as a path segment)."
+        "opts": null,
+        "min": 8,
+        "max": 512,
+        "step": 0,
+        "def": "",
+        "vals": "8 to 512",
+        "doc": "Output size in pixels (also accepted as a path segment)."
       },
       {
-        "Name": "scale",
-        "Kind": "range",
-        "Types": [
+        "name": "scale",
+        "kind": "range",
+        "types": [
           "isobust"
         ],
-        "Opts": null,
-        "Min": 0.1,
-        "Max": 4,
-        "Step": 0.1,
-        "Def": "1",
-        "Vals": "0.1 to 4",
-        "Doc": "Zoom the figure inside the image."
+        "opts": null,
+        "min": 0.1,
+        "max": 4,
+        "step": 0.1,
+        "def": "1",
+        "vals": "0.1 to 4",
+        "doc": "Zoom the figure inside the image."
       },
       {
-        "Name": "x",
-        "Kind": "num",
-        "Types": [
+        "name": "x",
+        "kind": "num",
+        "types": [
           "isobust"
         ],
-        "Opts": null,
-        "Min": -2048,
-        "Max": 2048,
-        "Step": 0,
-        "Def": "",
-        "Vals": "-2048 to 2048",
-        "Doc": "Move the figure horizontally, in pixels."
+        "opts": null,
+        "min": -2048,
+        "max": 2048,
+        "step": 0,
+        "def": "",
+        "vals": "-2048 to 2048",
+        "doc": "Move the figure horizontally, in pixels."
       },
       {
-        "Name": "y",
-        "Kind": "num",
-        "Types": [
+        "name": "y",
+        "kind": "num",
+        "types": [
           "isobust"
         ],
-        "Opts": null,
-        "Min": -2048,
-        "Max": 2048,
-        "Step": 0,
-        "Def": "",
-        "Vals": "-2048 to 2048",
-        "Doc": "Move the figure vertically, in pixels."
+        "opts": null,
+        "min": -2048,
+        "max": 2048,
+        "step": 0,
+        "def": "",
+        "vals": "-2048 to 2048",
+        "doc": "Move the figure vertically, in pixels."
       },
       {
-        "Name": "model",
-        "Kind": "sel",
-        "Types": [
+        "name": "model",
+        "kind": "sel",
+        "types": [
           "isobust"
         ],
-        "Opts": [
+        "opts": [
           "slim",
           "classic"
         ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "slim, classic",
-        "Doc": "Override the detected arm model."
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "slim, classic",
+        "doc": "Override the detected arm model."
       },
       {
-        "Name": "yaw",
-        "Kind": "num",
-        "Types": [
+        "name": "yaw",
+        "kind": "num",
+        "types": [
           "isobust"
         ],
-        "Opts": null,
-        "Min": -360,
-        "Max": 360,
-        "Step": 0,
-        "Def": "",
-        "Vals": "-360 to 360",
-        "Doc": "Camera rotation around the figure."
+        "opts": null,
+        "min": -360,
+        "max": 360,
+        "step": 0,
+        "def": "",
+        "vals": "-360 to 360",
+        "doc": "Camera rotation around the figure."
       },
       {
-        "Name": "pitch",
-        "Kind": "num",
-        "Types": [
+        "name": "pitch",
+        "kind": "num",
+        "types": [
           "isobust"
         ],
-        "Opts": null,
-        "Min": -90,
-        "Max": 90,
-        "Step": 0,
-        "Def": "",
-        "Vals": "-90 to 90",
-        "Doc": "Camera tilt."
+        "opts": null,
+        "min": -90,
+        "max": 90,
+        "step": 0,
+        "def": "",
+        "vals": "-90 to 90",
+        "doc": "Camera tilt."
       },
       {
-        "Name": "layers",
-        "Kind": "layers",
-        "Types": [
+        "name": "layers",
+        "kind": "layers",
+        "types": [
           "isobust"
         ],
-        "Opts": null,
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants",
-        "Doc": "Set to 0 to hide that skin layer. cape=0 also hides the cape on iso 3D renders."
+        "opts": null,
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants",
+        "doc": "Set to 0 to hide that skin layer. cape=0 also hides the cape on iso 3D renders."
       },
       {
-        "Name": "aa",
-        "Kind": "sel",
-        "Types": [
+        "name": "aa",
+        "kind": "sel",
+        "types": [
           "isobust"
         ],
-        "Opts": [
+        "opts": [
           "off",
           "1",
           "2",
           "3",
           "4"
         ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "off, 1 to 4",
-        "Doc": "Anti-aliasing level."
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "off, 1 to 4",
+        "doc": "Anti-aliasing level."
       }
     ]
   },
   {
-    "Name": "isohead",
-    "Label": "Isometric head",
-    "DefaultSize": 256,
-    "Desc": "Head in isometric projection.",
-    "Params": [
+    "id": "isohead",
+    "name": "Isometric head",
+    "size": 256,
+    "desc": "Head in isometric projection.",
+    "params": [
       {
-        "Name": "size",
-        "Kind": "num",
-        "Types": [
+        "name": "size",
+        "kind": "num",
+        "types": [
           "isohead"
         ],
-        "Opts": null,
-        "Min": 8,
-        "Max": 512,
-        "Step": 0,
-        "Def": "",
-        "Vals": "8 to 512",
-        "Doc": "Output size in pixels (also accepted as a path segment)."
+        "opts": null,
+        "min": 8,
+        "max": 512,
+        "step": 0,
+        "def": "",
+        "vals": "8 to 512",
+        "doc": "Output size in pixels (also accepted as a path segment)."
       },
       {
-        "Name": "scale",
-        "Kind": "range",
-        "Types": [
+        "name": "scale",
+        "kind": "range",
+        "types": [
           "isohead"
         ],
-        "Opts": null,
-        "Min": 0.1,
-        "Max": 4,
-        "Step": 0.1,
-        "Def": "1",
-        "Vals": "0.1 to 4",
-        "Doc": "Zoom the figure inside the image."
+        "opts": null,
+        "min": 0.1,
+        "max": 4,
+        "step": 0.1,
+        "def": "1",
+        "vals": "0.1 to 4",
+        "doc": "Zoom the figure inside the image."
       },
       {
-        "Name": "x",
-        "Kind": "num",
-        "Types": [
+        "name": "x",
+        "kind": "num",
+        "types": [
           "isohead"
         ],
-        "Opts": null,
-        "Min": -2048,
-        "Max": 2048,
-        "Step": 0,
-        "Def": "",
-        "Vals": "-2048 to 2048",
-        "Doc": "Move the figure horizontally, in pixels."
+        "opts": null,
+        "min": -2048,
+        "max": 2048,
+        "step": 0,
+        "def": "",
+        "vals": "-2048 to 2048",
+        "doc": "Move the figure horizontally, in pixels."
       },
       {
-        "Name": "y",
-        "Kind": "num",
-        "Types": [
+        "name": "y",
+        "kind": "num",
+        "types": [
           "isohead"
         ],
-        "Opts": null,
-        "Min": -2048,
-        "Max": 2048,
-        "Step": 0,
-        "Def": "",
-        "Vals": "-2048 to 2048",
-        "Doc": "Move the figure vertically, in pixels."
+        "opts": null,
+        "min": -2048,
+        "max": 2048,
+        "step": 0,
+        "def": "",
+        "vals": "-2048 to 2048",
+        "doc": "Move the figure vertically, in pixels."
       },
       {
-        "Name": "model",
-        "Kind": "sel",
-        "Types": [
+        "name": "model",
+        "kind": "sel",
+        "types": [
           "isohead"
         ],
-        "Opts": [
+        "opts": [
           "slim",
           "classic"
         ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "slim, classic",
-        "Doc": "Override the detected arm model."
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "slim, classic",
+        "doc": "Override the detected arm model."
       },
       {
-        "Name": "yaw",
-        "Kind": "num",
-        "Types": [
+        "name": "yaw",
+        "kind": "num",
+        "types": [
           "isohead"
         ],
-        "Opts": null,
-        "Min": -360,
-        "Max": 360,
-        "Step": 0,
-        "Def": "",
-        "Vals": "-360 to 360",
-        "Doc": "Camera rotation around the figure."
+        "opts": null,
+        "min": -360,
+        "max": 360,
+        "step": 0,
+        "def": "",
+        "vals": "-360 to 360",
+        "doc": "Camera rotation around the figure."
       },
       {
-        "Name": "pitch",
-        "Kind": "num",
-        "Types": [
+        "name": "pitch",
+        "kind": "num",
+        "types": [
           "isohead"
         ],
-        "Opts": null,
-        "Min": -90,
-        "Max": 90,
-        "Step": 0,
-        "Def": "",
-        "Vals": "-90 to 90",
-        "Doc": "Camera tilt."
+        "opts": null,
+        "min": -90,
+        "max": 90,
+        "step": 0,
+        "def": "",
+        "vals": "-90 to 90",
+        "doc": "Camera tilt."
       },
       {
-        "Name": "layers",
-        "Kind": "layers",
-        "Types": [
+        "name": "layers",
+        "kind": "layers",
+        "types": [
           "isohead"
         ],
-        "Opts": null,
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants",
-        "Doc": "Set to 0 to hide that skin layer. cape=0 also hides the cape on iso 3D renders."
+        "opts": null,
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants",
+        "doc": "Set to 0 to hide that skin layer. cape=0 also hides the cape on iso 3D renders."
       },
       {
-        "Name": "aa",
-        "Kind": "sel",
-        "Types": [
+        "name": "aa",
+        "kind": "sel",
+        "types": [
           "isohead"
         ],
-        "Opts": [
+        "opts": [
           "off",
           "1",
           "2",
           "3",
           "4"
         ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "off, 1 to 4",
-        "Doc": "Anti-aliasing level."
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "off, 1 to 4",
+        "doc": "Anti-aliasing level."
       }
     ]
   },
   {
-    "Name": "mini",
-    "Label": "Mini",
-    "DefaultSize": 128,
-    "Desc": "Chibi figure with toggleable layers.",
-    "Params": [
+    "id": "mini",
+    "name": "Mini",
+    "size": 128,
+    "desc": "Chibi figure with toggleable layers.",
+    "params": [
       {
-        "Name": "size",
-        "Kind": "num",
-        "Types": [
+        "name": "size",
+        "kind": "num",
+        "types": [
           "mini"
         ],
-        "Opts": null,
-        "Min": 8,
-        "Max": 512,
-        "Step": 0,
-        "Def": "",
-        "Vals": "8 to 512",
-        "Doc": "Output size in pixels (also accepted as a path segment)."
+        "opts": null,
+        "min": 8,
+        "max": 512,
+        "step": 0,
+        "def": "",
+        "vals": "8 to 512",
+        "doc": "Output size in pixels (also accepted as a path segment)."
       },
       {
-        "Name": "scale",
-        "Kind": "range",
-        "Types": [
+        "name": "scale",
+        "kind": "range",
+        "types": [
           "mini"
         ],
-        "Opts": null,
-        "Min": 0.1,
-        "Max": 4,
-        "Step": 0.1,
-        "Def": "1",
-        "Vals": "0.1 to 4",
-        "Doc": "Zoom the figure inside the image."
+        "opts": null,
+        "min": 0.1,
+        "max": 4,
+        "step": 0.1,
+        "def": "1",
+        "vals": "0.1 to 4",
+        "doc": "Zoom the figure inside the image."
       },
       {
-        "Name": "x",
-        "Kind": "num",
-        "Types": [
+        "name": "x",
+        "kind": "num",
+        "types": [
           "mini"
         ],
-        "Opts": null,
-        "Min": -2048,
-        "Max": 2048,
-        "Step": 0,
-        "Def": "",
-        "Vals": "-2048 to 2048",
-        "Doc": "Move the figure horizontally, in pixels."
+        "opts": null,
+        "min": -2048,
+        "max": 2048,
+        "step": 0,
+        "def": "",
+        "vals": "-2048 to 2048",
+        "doc": "Move the figure horizontally, in pixels."
       },
       {
-        "Name": "y",
-        "Kind": "num",
-        "Types": [
+        "name": "y",
+        "kind": "num",
+        "types": [
           "mini"
         ],
-        "Opts": null,
-        "Min": -2048,
-        "Max": 2048,
-        "Step": 0,
-        "Def": "",
-        "Vals": "-2048 to 2048",
-        "Doc": "Move the figure vertically, in pixels."
+        "opts": null,
+        "min": -2048,
+        "max": 2048,
+        "step": 0,
+        "def": "",
+        "vals": "-2048 to 2048",
+        "doc": "Move the figure vertically, in pixels."
       },
       {
-        "Name": "model",
-        "Kind": "sel",
-        "Types": [
+        "name": "model",
+        "kind": "sel",
+        "types": [
           "mini"
         ],
-        "Opts": [
+        "opts": [
           "slim",
           "classic"
         ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "slim, classic",
-        "Doc": "Override the detected arm model."
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "slim, classic",
+        "doc": "Override the detected arm model."
       },
       {
-        "Name": "view",
-        "Kind": "sel",
-        "Types": [
+        "name": "view",
+        "kind": "sel",
+        "types": [
           "mini"
         ],
-        "Opts": [
+        "opts": [
           "front",
           "back"
         ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "front, back",
-        "Doc": "Which side to show."
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "front, back",
+        "doc": "Which side to show."
       },
       {
-        "Name": "mirror",
-        "Kind": "sel",
-        "Types": [
+        "name": "mirror",
+        "kind": "sel",
+        "types": [
           "mini"
         ],
-        "Opts": [
+        "opts": [
           "left",
           "right"
         ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "left, right",
-        "Doc": "Mirror the figure."
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "left, right",
+        "doc": "Mirror the figure."
       },
       {
-        "Name": "layers",
-        "Kind": "layers",
-        "Types": [
+        "name": "layers",
+        "kind": "layers",
+        "types": [
           "mini"
         ],
-        "Opts": null,
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants",
-        "Doc": "Set to 0 to hide that skin layer."
+        "opts": null,
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants",
+        "doc": "Set to 0 to hide that skin layer."
       },
       {
-        "Name": "aa",
-        "Kind": "sel",
-        "Types": [
+        "name": "aa",
+        "kind": "sel",
+        "types": [
           "mini"
         ],
-        "Opts": [
+        "opts": [
           "off",
           "1",
           "2",
           "3",
           "4"
         ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "off, 1 to 4",
-        "Doc": "Anti-aliasing level."
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "off, 1 to 4",
+        "doc": "Anti-aliasing level."
       }
     ]
   },
   {
-    "Name": "pfp",
-    "Label": "Profile picture",
-    "DefaultSize": 128,
-    "Desc": "Styled profile picture.",
-    "Params": [
+    "id": "pfp",
+    "name": "Profile picture",
+    "size": 128,
+    "desc": "Styled profile picture.",
+    "params": [
       {
-        "Name": "size",
-        "Kind": "num",
-        "Types": [
+        "name": "size",
+        "kind": "num",
+        "types": [
           "pfp"
         ],
-        "Opts": null,
-        "Min": 8,
-        "Max": 512,
-        "Step": 0,
-        "Def": "",
-        "Vals": "8 to 512",
-        "Doc": "Output size in pixels (also accepted as a path segment)."
+        "opts": null,
+        "min": 8,
+        "max": 512,
+        "step": 0,
+        "def": "",
+        "vals": "8 to 512",
+        "doc": "Output size in pixels (also accepted as a path segment)."
       },
       {
-        "Name": "scale",
-        "Kind": "range",
-        "Types": [
+        "name": "scale",
+        "kind": "range",
+        "types": [
           "pfp"
         ],
-        "Opts": null,
-        "Min": 0.1,
-        "Max": 4,
-        "Step": 0.1,
-        "Def": "1",
-        "Vals": "0.1 to 4",
-        "Doc": "Zoom the figure inside the image."
+        "opts": null,
+        "min": 0.1,
+        "max": 4,
+        "step": 0.1,
+        "def": "1",
+        "vals": "0.1 to 4",
+        "doc": "Zoom the figure inside the image."
       },
       {
-        "Name": "x",
-        "Kind": "num",
-        "Types": [
+        "name": "x",
+        "kind": "num",
+        "types": [
           "pfp"
         ],
-        "Opts": null,
-        "Min": -2048,
-        "Max": 2048,
-        "Step": 0,
-        "Def": "",
-        "Vals": "-2048 to 2048",
-        "Doc": "Move the figure horizontally, in pixels."
+        "opts": null,
+        "min": -2048,
+        "max": 2048,
+        "step": 0,
+        "def": "",
+        "vals": "-2048 to 2048",
+        "doc": "Move the figure horizontally, in pixels."
       },
       {
-        "Name": "y",
-        "Kind": "num",
-        "Types": [
+        "name": "y",
+        "kind": "num",
+        "types": [
           "pfp"
         ],
-        "Opts": null,
-        "Min": -2048,
-        "Max": 2048,
-        "Step": 0,
-        "Def": "",
-        "Vals": "-2048 to 2048",
-        "Doc": "Move the figure vertically, in pixels."
+        "opts": null,
+        "min": -2048,
+        "max": 2048,
+        "step": 0,
+        "def": "",
+        "vals": "-2048 to 2048",
+        "doc": "Move the figure vertically, in pixels."
       },
       {
-        "Name": "model",
-        "Kind": "sel",
-        "Types": [
+        "name": "model",
+        "kind": "sel",
+        "types": [
           "pfp"
         ],
-        "Opts": [
+        "opts": [
           "slim",
           "classic"
         ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "slim, classic",
-        "Doc": "Override the detected arm model."
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "slim, classic",
+        "doc": "Override the detected arm model."
       },
       {
-        "Name": "view",
-        "Kind": "sel",
-        "Types": [
+        "name": "view",
+        "kind": "sel",
+        "types": [
           "pfp"
         ],
-        "Opts": [
+        "opts": [
           "front",
           "back"
         ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "front, back",
-        "Doc": "Which side to show."
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "front, back",
+        "doc": "Which side to show."
       },
       {
-        "Name": "mirror",
-        "Kind": "sel",
-        "Types": [
+        "name": "mirror",
+        "kind": "sel",
+        "types": [
           "pfp"
         ],
-        "Opts": [
+        "opts": [
           "left",
           "right"
         ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "left, right",
-        "Doc": "Mirror the figure."
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "left, right",
+        "doc": "Mirror the figure."
       },
       {
-        "Name": "layers",
-        "Kind": "layers",
-        "Types": [
+        "name": "layers",
+        "kind": "layers",
+        "types": [
           "pfp"
         ],
-        "Opts": null,
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants",
-        "Doc": "Set to 0 to hide that skin layer."
+        "opts": null,
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants",
+        "doc": "Set to 0 to hide that skin layer."
       }
     ]
   },
   {
-    "Name": "skin",
-    "Label": "Skin",
-    "DefaultSize": 64,
-    "Desc": "Raw skin texture (64x32 or 64x64).",
-    "Params": [
+    "id": "skin",
+    "name": "Skin",
+    "size": 64,
+    "desc": "Raw skin texture (64x32 or 64x64).",
+    "params": [
       {
-        "Name": "model",
-        "Kind": "sel",
-        "Types": [
+        "name": "model",
+        "kind": "sel",
+        "types": [
           "skin"
         ],
-        "Opts": [
+        "opts": [
           "slim",
           "classic"
         ],
-        "Min": 0,
-        "Max": 0,
-        "Step": 0,
-        "Def": "",
-        "Vals": "slim, classic",
-        "Doc": "Override the detected arm model."
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "slim, classic",
+        "doc": "Override the detected arm model."
       }
     ]
   }
