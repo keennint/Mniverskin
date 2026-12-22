@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"math/rand/v2"
 	"net"
 	"net/http"
 	"net/url"
@@ -245,6 +246,13 @@ func (c *Client) Get(ctx context.Context, url string) (*http.Response, error) {
 							backoff = time.Duration(secs) * time.Second
 						}
 					}
+				}
+				// Add ±10% jitter to avoid thundering herd on recovery.
+				jitter := time.Duration(rand.Int64N(int64(backoff) / 10))
+				if rand.IntN(2) == 0 {
+					backoff -= jitter
+				} else {
+					backoff += jitter
 				}
 				if !pause(ctx, backoff) {
 					cancelled = true

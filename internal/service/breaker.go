@@ -11,11 +11,10 @@ import (
 // A provider that fails several times in a row (timeouts, 5xx, rate limits) is skipped for a
 // short cooldown instead of making every lookup wait for it. The skipped lookup is reported
 // as "unavailable", exactly as if the provider had failed, so nothing is cached as a miss.
-// Admin-tunable (BREAKER_FAILURES / BREAKER_COOLDOWN_SECONDS): defaults are high so bursts
-// of legit traffic (hundreds of lookups) never open the breaker — only a prolonged hard
-// outage should. For a 1200-player bot: lookup budget 450/min = 7.5/sec, so 1500 failures
-// = 200 sec (~3 min) before circuit opens; stagger+adaptive handles per-request failover,
-// breaker caps herd effect.
+// Admin-tunable (BREAKER_FAILURES / BREAKER_COOLDOWN_SECONDS): default is a fast herd-effect
+// cap, not a prolonged-outage detector. For a 1200-player bot: lookup budget 450/min = 7.5/sec,
+// so 1500 failures = 200 sec (~3 min) before circuit opens; stagger+adaptive handles per-request
+// failover, breaker caps herd effect. For prolonged-outage protection, set BREAKER_FAILURES higher.
 var (
 	// max(1, …): 0 would open the breaker on the first failure. Minimum practical value ~300.
 	breakerFailures = max(1, config.EnvInt("BREAKER_FAILURES", 1500))
