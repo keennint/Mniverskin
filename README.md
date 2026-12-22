@@ -71,13 +71,18 @@ Responses carry `Cache-Control` and `ETag` (304 on match). Limits: 120 requests/
 | `PORT` | `8080` |
 | `PROVIDERS` (default order) | `mojang,elyby,skmedix,tlauncher,drasl,blessingskin,littleskin` |
 | `RATE_LIMIT_PER_MINUTE` (0 = off) | `120` |
+| `GLOBAL_RATE_LIMIT_PER_MINUTE` (requests/min for the whole deployment, 0 = off; cheap 429s that absorb floods before any render or lookup work) | `24000` |
+| `LOOKUP_BUDGET_PER_MINUTE` (uncached provider lookups/min, 0 = off; caps how many brand-new names hit upstream sources — known players keep rendering from cache; sized to stay under the sources' own rate limits) | `450` |
+| `LOOKUP_MAX_CONCURRENT` (parallel provider lookups, 0 = off) | `64` |
+| `BREAKER_FAILURES` (consecutive provider failures that open the circuit) | `10000` |
+| `BREAKER_COOLDOWN_SECONDS` (how long an opened circuit waits before its probe) | `30` |
 | `RENDER_MAX_CONCURRENCY` | CPU count |
 | `RENDER_MAX_QUEUE` | 16 x concurrency |
 | `DRASL_URL` (base URL of a Drasl instance; `off` disables Drasl) | `https://drasl.unmojang.org` |
 | `EXTRA_BLESSING_SITES` (up to two more Blessing Skin server URLs, comma separated; priority 8 and 9, added last) | unset |
 | `CACHE_DIR` (persistent cache, empty = memory only) | `cache` (`/data/cache` in Docker, a volume) |
 | `CACHE_MAX_MB` (oldest entries are deleted above this; `0` disables the disk cache) | `512` |
-| `MISS_TTL_SECONDS` (how long a player no source knew is remembered) | `120` |
+| `MISS_TTL_SECONDS` (how long a player no source knew is remembered) | `300` |
 | `PROVIDER_STAGGER_MS` (head start before the next source is asked too) | `300` |
 | `DISABLE_SITE` (`true` serves only the API: no docs page, no `/trace` or `/timings`; `/` returns the JSON index and the 3D viewer still works) | `false` |
 | `LOG_FORMAT` (`json` for structured logs) | text |
@@ -85,7 +90,9 @@ Responses carry `Cache-Control` and `ETag` (304 on match). Limits: 120 requests/
 | `METRICS_TOKEN` (hides upstream error details on `/providers` and `/trace` unless given as `Authorization: Bearer …` or `?token=`) | _(unset)_ |
 | `TRACE_CONCURRENCY` (max concurrent `/trace` lookups; each bypasses the cache) | `4` |
 
-Lookups: sources are asked in priority order, but the next one is also started after `PROVIDER_STAGGER_MS`, or at once when the previous says "not found". The first source in order that has a skin wins, so the answer is the same as asking one by one, only faster. Results are kept in memory (10 minutes for skins, 2 for misses) and on disk; when every source is down, an older copy on disk is served instead of an error.
+Lookups: sources are asked in priority order, but the next one is also started after `PROVIDER_STAGGER_MS`, or at once when the previous says "not found". The first source in order that has a skin wins, so the answer is the same as asking one by one, only faster. Results are kept in memory (10 minutes for skins, 5 for misses) and on disk; when every source is down, an older copy on disk is served instead of an error.
+
+One busy client (a Discord bot, say) is a single IP to `RATE_LIMIT_PER_MINUTE` — raise that knob for it, or set it to `0` and rely on `GLOBAL_RATE_LIMIT_PER_MINUTE` plus `LOOKUP_BUDGET_PER_MINUTE`, which absorb floods deployment-wide while cached players keep rendering.
 
 ## Deploying
 

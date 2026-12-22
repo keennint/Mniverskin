@@ -23,6 +23,8 @@ The lookup pipeline: resolve a player/cape across providers in priority order wi
 
 `api.resolve → service.Lookup → do → (cache | singleflight run) → query → race → provider.Fetch* → skin.Skin` → cached in memory/disk and returned as `Result`.
 
+- Flood admission in `run`: a cache hit never consumes quota; an uncached lookup must pass `admit()` — a `LOOKUP_MAX_CONCURRENT` slot plus a `LOOKUP_BUDGET_PER_MINUTE` token — or is shed as `Unavailable` (short TTL, stale fallback still served). `api.New` applies the env values via `SetLookupLimits`.
+
 ## Integration
 
 - Uses: `provider` registry/interfaces, `skin`, `cache`, `diskcache`, `metrics`, `assets`.
