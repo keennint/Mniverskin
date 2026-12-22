@@ -405,7 +405,10 @@
       $$(".ex-url").forEach(c => c.textContent = buildUrl(c.dataset.type, player, JSON.parse(c.dataset.q), ""));
       resetThumbs();
       const vf = $("#doc-viewer iframe");
-      if (vf) vf.src = `${apiBase()}/3d/${encodeURIComponent(player)}?animation=walk`;
+      if (vf) {
+        vf.src = `${apiBase()}/3d/${encodeURIComponent(player)}?animation=walk`;
+        vf.title = `3D viewer for ${player}`;
+      }
       if (playReady) { state.user = player; syncAll(); }
     }, 400);
     docUser.addEventListener("input", applyPlayer);
@@ -578,6 +581,8 @@
     }
     out3d.hidden = true; out3d.removeAttribute("src");
     setStatus("Rendering…");
+    // Clear stale CORS fallback handlers so they don't overwrite the next successful fetch
+    out.onerror = null; out.onload = null;
     try {
       const res = await fetch(fetchUrl, { signal: ctl.signal });
       if (my !== seq) return;

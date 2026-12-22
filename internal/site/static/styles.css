@@ -18,7 +18,7 @@
 @media (prefers-color-scheme:dark){:root{
   --bg:#0f1512; --paper:#17201b; --ink:#e6efe9; --mute:#9aa9a0; --line:#2b3a32;
   --accent:#3ecf9b; --accent-ink:#06261b; --accent-soft:#1d3a2d; --code:#0a0f0c; --code-ink:#d6eadf;
-  --danger:#ff8a80; --field:#0f1512; --c1:#1b251f; --c2:#222e27;
+  --danger:#ff8a80; --field:#0f1512; --c1:#1b251f; --c2:#222e27; --focus:#3ecf9b;
 }}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth;scroll-padding-top:7rem}
