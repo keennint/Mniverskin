@@ -53,11 +53,7 @@ func (s *Server) capeRequest(w http.ResponseWriter, r *http.Request, player stri
 // renders are skin-only, exactly like a renderer without cape support. degraded is
 // true when a cape source was unavailable, so the capless render must not be cached
 // as if it were the player's permanent appearance.
-// Re-apply applyPlayerParams before reading URL params so that @name.param exceptions
-// are accounted for (they are applied in serveImage before this call, but this guard
-// ensures consistency if capeForRender is invoked from other paths).
 func (s *Server) capeForRender(r *http.Request, player, priority string) (cape *image.NRGBA, degraded bool) {
-	s.applyPlayerParams(r, player)
 	if !(skintype.Params{Q: r.URL.Query()}.Flag("cape", true)) {
 		return nil, false
 	}
