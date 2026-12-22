@@ -138,7 +138,8 @@ func (pfp) Prepare(p skintype.Params) (skintype.RenderFunc, error) {
 		blit := func(sx, sy, w, h, dx, dy int) {
 			imgutil.Over(c, imgutil.Crop(s.Image, sx*k, sy*k, w*k, h*k), dx*k, dy*k)
 		}
-		hat := !s.HatFullyOpaque() && o.Hat
+		hatFront := !s.HatFullyOpaqueAt(40) && o.Hat
+		hatBack := !s.HatFullyOpaqueAt(56) && o.Hat
 		over := !legacy
 
 		if !back {
@@ -153,7 +154,7 @@ func (pfp) Prepare(p skintype.Params) (skintype.RenderFunc, error) {
 			blit(20, 21, 8, 8, 6, 12)
 			blit(44, 20, 3, 7, 5, 13)
 
-			if hat {
+			if hatFront {
 				blit(40, 9, 7, 7, 8, 4)
 				blit(33, 9, 3, 7, 5, 4)
 			}
@@ -182,7 +183,7 @@ func (pfp) Prepare(p skintype.Params) (skintype.RenderFunc, error) {
 				blit(44, 52, 3, 7, 5, 13)
 			}
 
-			if hat {
+			if hatBack {
 				blit(56, 9, 7, 7, 8, 4)
 				blit(53, 9, 3, 7, 5, 4)
 			}
