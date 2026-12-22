@@ -4,14 +4,20 @@ import (
 	"errors"
 	"sync"
 	"time"
+
+	"skinapi/internal/config"
 )
 
 // A provider that fails several times in a row (timeouts, 5xx, rate limits) is skipped for a
 // short cooldown instead of making every lookup wait for it. The skipped lookup is reported
 // as "unavailable", exactly as if the provider had failed, so nothing is cached as a miss.
-const (
-	breakerFailures = 3
-	breakerCooldown = 20 * time.Second
+// Admin-tunable (BREAKER_FAILURES / BREAKER_COOLDOWN_SECONDS): defaults are high so bursts
+// of legit traffic (hundreds of lookups) never open the breaker — only a prolonged hard
+// outage should.
+var (
+	// max(1, …): 0 would open the breaker on the first failure.
+	breakerFailures = max(1, config.EnvInt("BREAKER_FAILURES", 10000))
+	breakerCooldown = time.Duration(config.EnvInt("BREAKER_COOLDOWN_SECONDS", 30)) * time.Second
 )
 
 var errBreakerOpen = errors.New("provider circuit open")

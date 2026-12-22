@@ -55,6 +55,7 @@ type Server struct {
 }
 
 func New(cfg config.Config, svc *service.Service) http.Handler {
+	svc.SetLookupLimits(cfg.LookupBudgetPerMinute, cfg.LookupMaxConcurrent)
 	slots := cfg.TraceConcurrency
 	if slots < 1 {
 		slots = 4 // unset in a hand-built Config; matches the TRACE_CONCURRENCY default
@@ -117,9 +118,21 @@ func headers(next http.Handler) http.Handler {
 var unlimited = map[string]bool{"/": true, "/health": true, "/styles.css": true, "/script.js": true, "/favicon.svg": true, "/favicon.ico": true, "/skinview3d.bundle.js": true, "/providers": true, "/metrics": true, "/timings": true}
 
 func limit(cfg config.Config, next http.Handler) http.Handler {
+	g := ratelimit.New(cfg.GlobalRateLimitPerMinute)
 	l := ratelimit.New(cfg.RateLimitPerMinute)
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// per-IP first: Allow counts every request it reaches, so denying a flood
+		// here keeps it off the global budget — one loud IP can't 429 everyone
+		// else. The global ceiling then catches what per-IP can't: a distributed
+		// flood that stays under the per-IP cap. Busy single-client setups (a
+		// Discord bot) are bounded by the per-IP knob — raise it, or set it to 0
+		// and rely on the global ceiling.
 		if !unlimited[r.URL.Path] && !l.Allow(clientIP(cfg, r)) {
+			w.Header().Set("Retry-After", "60")
+			http.Error(w, "Too many requests.", http.StatusTooManyRequests)
+			return
+		}
+		if !unlimited[r.URL.Path] && !g.Allow("global") {
 			w.Header().Set("Retry-After", "60")
 			http.Error(w, "Too many requests.", http.StatusTooManyRequests)
 			return

@@ -7,6 +7,7 @@ import (
 	"sync"
 	"time"
 
+	"skinapi/internal/metrics"
 	"skinapi/internal/provider"
 	"skinapi/internal/skin"
 )
@@ -91,6 +92,14 @@ func (s *Service) Trace(ctx context.Context, player, priority string) (TraceResu
 		}
 	}
 	var sk *skin.Skin
+	// /trace bypasses the cache, so it must still honor the lookup budget:
+	// without this, a flood of trace requests would hammer the providers
+	// directly, around the protection the budget was added for.
+	if !s.admit() {
+		metrics.Inc("lookups_shed_total") // a shed trace admission is a shed provider-lookup
+		return TraceResult{Player: player, CacheState: state, Status: "unavailable"}, nil
+	}
+	defer s.release()
 	t := &tracer{t0: time.Now()}
 	res, _ := s.query(context.WithValue(ctx, traceKey{}, t), player, order)
 	out := TraceResult{Player: player, StaggerMs: s.stagger.Milliseconds(), CacheState: state,
