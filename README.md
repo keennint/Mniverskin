@@ -90,6 +90,8 @@ Responses carry `Cache-Control` and `ETag` (304 on match). Limits: 120 requests/
 | `METRICS_TOKEN` (hides upstream error details on `/providers` and `/trace` unless given as `Authorization: Bearer …` or `?token=`) | _(unset)_ |
 | `TRACE_CONCURRENCY` (max concurrent `/trace` lookups; each bypasses the cache and still consumes the lookup budget) | `4` |
 
+`BREAKER_FAILURES`, `BREAKER_COOLDOWN_SECONDS`, and `DRASL_URL` are read from the environment directly (the breaker knobs at startup, `DRASL_URL` per request) rather than through `config.Config`.
+
 Lookups: sources are asked in priority order, but the next one is also started after `PROVIDER_STAGGER_MS`, or at once when the previous says "not found". The first source in order that has a skin wins, so the answer is the same as asking one by one, only faster. Results are kept in memory (10 minutes for skins, 5 for misses) and on disk; when every source is down, an older copy on disk is served instead of an error.
 
 One busy client (a Discord bot, say) is a single IP to `RATE_LIMIT_PER_MINUTE` — raise that knob for it, or set it to `0` and rely on `GLOBAL_RATE_LIMIT_PER_MINUTE` plus `LOOKUP_BUDGET_PER_MINUTE`, which absorb floods deployment-wide while cached players keep rendering.

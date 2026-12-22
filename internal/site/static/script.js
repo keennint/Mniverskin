@@ -45,14 +45,14 @@
     { name: "scale", kind: "range", min: 0.1, max: 4, step: 0.1, def: 1, types: IMG, vals: "0.1 to 4", doc: "Zoom the figure inside the image." },
     { name: "x", kind: "num", min: -2048, max: 2048, types: IMG, vals: "-2048 to 2048", doc: "Move the figure horizontally, in pixels." },
     { name: "y", kind: "num", min: -2048, max: 2048, types: IMG, vals: "-2048 to 2048", doc: "Move the figure vertically, in pixels." },
-    { name: "model", kind: "sel", opts: ["slim", "classic"], types: IMG.filter(t => t !== "avatar" && t !== "pfp"), vals: "slim, classic", doc: "Override the detected arm model." },
+    { name: "model", kind: "sel", opts: ["slim", "classic"], types: IMG, vals: "slim, classic", doc: "Override the detected arm model." },
     { name: "view", kind: "sel", opts: ["front", "back"], types: BODYLIKE, vals: "front, back", doc: "Which side to show." },
     { name: "mirror", kind: "sel", opts: ["left", "right"], types: BODYLIKE, vals: "left, right", doc: "Mirror the figure." },
     { name: "yaw", kind: "num", min: -360, max: 360, types: ISO, vals: "-360 to 360", doc: "Camera rotation around the figure." },
     { name: "pitch", kind: "num", min: -90, max: 90, types: ISO, vals: "-90 to 90", doc: "Camera tilt." },
     { name: "layers", kind: "layers", types: LAYERED, vals: LAYERS.join(", "), doc: "Set to 0 to hide that skin layer. cape=0 also hides the cape on iso 3D renders (3dpfp, isobust, isobody)." },
     { name: "outline", kind: "sel", opts: ["on", "off"], def: "on", types: ["drops"], vals: "on, off", doc: "Darkened outline around the head, arms and legs." },
-    { name: "aa", kind: "sel", opts: ["off", "1", "2", "3", "4"], types: AAABLE, vals: "off, 1 to 4", doc: "Anti-aliasing level." },
+    { name: "aa", kind: "sel", opts: ["off", "1", "2", "3", "4"], types: AAABLE, vals: "off, 1 to 4", doc: "Anti-aliasing level (flat styles validate it, but it has no visual effect there)." },
     { name: "priority", kind: "global", types: ["all"], vals: "digits, e.g. 213", doc: "Source order: 1 Mojang, 2 Ely.by, 3 TLauncher, 4 SKMedix, 5 Drasl, 6 Blessing Skin, 7 LittleSkin, 8 and 9 extra Blessing Skin servers when configured. Unlisted sources follow as fallbacks." },
     { name: "@name.param", kind: "global", types: ["all"], vals: "e.g. @Notch.scale=2", doc: "Per-player exception inside the URL. For the player called name (any case) it replaces the plain param; for everyone else it is ignored. One URL template can then serve all players: /bust/{player}?scale=1&@Notch.scale=2&@jeb_.priority=32. The special exception @name.type=body also swaps the image type for that player. Brace shorthand: @Notch{type=bust,view=front,size=120} packs several params for one player (comma-separated; blocks concatenate: @Notch{type=bust}@jeb_{type=drops})." },
     { name: "default", kind: "global", types: ["all"], vals: "404", doc: "Return 404 for unknown players instead of the Steve skin." },
@@ -405,7 +405,10 @@
       $$(".ex-url").forEach(c => c.textContent = buildUrl(c.dataset.type, player, JSON.parse(c.dataset.q), ""));
       resetThumbs();
       const vf = $("#doc-viewer iframe");
-      if (vf) vf.src = `${apiBase()}/3d/${encodeURIComponent(player)}?animation=walk`;
+      if (vf) {
+        vf.src = `${apiBase()}/3d/${encodeURIComponent(player)}?animation=walk`;
+        vf.title = `3D viewer for ${player}`;
+      }
       if (playReady) { state.user = player; syncAll(); }
     }, 400);
     docUser.addEventListener("input", applyPlayer);
@@ -578,6 +581,8 @@
     }
     out3d.hidden = true; out3d.removeAttribute("src");
     setStatus("Rendering…");
+    // Clear stale CORS fallback handlers so they don't overwrite the next successful fetch
+    out.onerror = null; out.onload = null;
     try {
       const res = await fetch(fetchUrl, { signal: ctl.signal });
       if (my !== seq) return;
