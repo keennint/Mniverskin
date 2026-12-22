@@ -36,3 +36,44 @@ func TestHDMatchesVanilla(t *testing.T) {
 		}
 	}
 }
+
+func TestAvatarViewMirror(t *testing.T) {
+	s, _ := skin.Decode(assets.Steve, false)
+	r, _ := skintype.Get("avatar")
+
+	// front view (default)
+	vFront, _ := url.ParseQuery("")
+	fFront, _ := r.(skintype.Renderer).Prepare(skintype.Params{Q: vFront})
+	imgFront := fFront(s, false, 64)
+
+	// back view
+	vBack, _ := url.ParseQuery("view=back")
+	fBack, _ := r.(skintype.Renderer).Prepare(skintype.Params{Q: vBack})
+	imgBack := fBack(s, false, 64)
+
+	// mirror left
+	vMirror, _ := url.ParseQuery("mirror=left")
+	fMirror, _ := r.(skintype.Renderer).Prepare(skintype.Params{Q: vMirror})
+	imgMirror := fMirror(s, false, 64)
+
+	// back view should differ from front (different skin pixels)
+	if bytes.Equal(imgFront.Pix, imgBack.Pix) {
+		t.Error("avatar view=back should differ from front view")
+	}
+
+	// mirror should differ from front (horizontal flip)
+	if bytes.Equal(imgFront.Pix, imgMirror.Pix) {
+		t.Error("avatar mirror=left should differ from front view")
+	}
+
+	// back view + mirror should differ from both
+	vBackMirror, _ := url.ParseQuery("view=back&mirror=left")
+	fBackMirror, _ := r.(skintype.Renderer).Prepare(skintype.Params{Q: vBackMirror})
+	imgBackMirror := fBackMirror(s, false, 64)
+	if bytes.Equal(imgBack.Pix, imgBackMirror.Pix) {
+		t.Error("avatar view=back&mirror=left should differ from view=back")
+	}
+	if bytes.Equal(imgMirror.Pix, imgBackMirror.Pix) {
+		t.Error("avatar view=back&mirror=left should differ from mirror=left")
+	}
+}

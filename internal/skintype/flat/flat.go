@@ -27,13 +27,28 @@ func part(s *skin.Skin, x, y, w, h, hx, hy int) *image.NRGBA {
 	return p
 }
 
-// hatX returns the head overlay x, or an out-of-range value to skip it when the
-// overlay is a legacy opaque-black artifact that would black out the face.
-func hatX(s *skin.Skin, x int) int {
-	if s.HatFullyOpaque() {
+// hatXAt returns the head overlay x, or an out-of-range value to skip it when the
+// overlay at the given x is a legacy opaque-black artifact that would black out the face.
+// x is the hat region's x coordinate (40 for front, 56 for back on 64-wide skin).
+func hatXAt(s *skin.Skin, x int) int {
+	if hatFullyOpaqueAt(s, x) {
 		return 1 << 20
 	}
 	return x
+}
+
+// hatFullyOpaqueAt checks if the 8x8 hat region at x is fully opaque.
+func hatFullyOpaqueAt(s *skin.Skin, x int) bool {
+	s = s.Base()
+	b := s.Image.Bounds()
+	for y := 8; y < 16; y++ {
+		for hx := x; hx < x+8; hx++ {
+			if hx >= b.Dx() || y >= b.Dy() || s.Image.NRGBAAt(hx, y).A != 255 {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 // ---- avatar: 8x8 face plus hat ----
@@ -55,7 +70,7 @@ func (avatar) Prepare(p skintype.Params) (skintype.RenderFunc, error) {
 			faceX = 24
 			hatXPos = 56
 		}
-		img := imgutil.Nearest(part(s, faceX, 8, 8, 8, hatX(s, hatXPos), 8), size, size)
+		img := imgutil.Nearest(part(s, faceX, 8, 8, 8, hatXAt(s, hatXPos), 8), size, size)
 		if mirror {
 			img = imgutil.FlipH(img)
 		}
