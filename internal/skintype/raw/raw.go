@@ -49,7 +49,7 @@ func (p page) Metadata() skintype.RendererMeta {
 	}
 	return skintype.RendererMeta{
 		Name:        p.name,
-		Label:       strings.Title(p.name),
+		Label:       strings.ToUpper(p.name[:1]) + p.name[1:],
 		DefaultSize: 64,
 		Desc:        desc,
 		Params:      commonParams,

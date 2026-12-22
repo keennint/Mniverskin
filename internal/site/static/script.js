@@ -158,7 +158,7 @@
     BODYLIKE = TYPES.filter(t => t.params?.some(p => ["view", "mirror"].includes(p.name)) ?? false).map(t => t.id);
     AAABLE = TYPES.filter(t => t.params?.some(p => p.name === "aa") ?? false).map(t => t.id);
     LAYERED = TYPES.filter(t => t.params?.some(p => p.kind === "layers") ?? false).map(t => t.id);
-    CAPE_TYPES = TYPES.filter(t => t.params?.some(p => p.name === "cape") ?? false).map(t => t.id);
+    CAPE_TYPES = TYPES.filter(t => t.params?.some(p => p.name === "cape" || p.name === "layers") ?? false).map(t => t.id);
 
     // Merge all params from all types, deduplicate by name+types+kind
     const paramMap = new Map();

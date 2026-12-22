@@ -4,15 +4,18 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
-	"runtime"
 
 	"skinapi/internal/skintype"
 	_ "skinapi/internal/skintype/all"
 )
 
 func main() {
-	_, filename, _, _ := runtime.Caller(0)
-	root := filepath.Dir(filepath.Dir(filepath.Dir(filepath.Dir(filename))))
+	cwd, err := os.Getwd()
+	if err != nil {
+		panic(err)
+	}
+	// go generate runs from internal/site, so repo root is ../..
+	root := filepath.Clean(filepath.Join(cwd, "..", ".."))
 
 	var types []skintype.RendererMeta
 	for _, name := range skintype.Names() {
