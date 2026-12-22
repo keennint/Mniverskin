@@ -73,7 +73,8 @@ func race[T any](ctx context.Context, s *Service, order []provider.Provider, fan
 				return
 			}
 			start := time.Now()
-			if !s.br.allow(p.Name(), start) {
+			allowed, probe := s.br.allow(p.Name(), start)
+			if !allowed {
 				var zero T
 				note(ctx, p.Name(), start, errBreakerOpen)
 				results[i] <- res{zero, errBreakerOpen}
@@ -83,8 +84,10 @@ func race[T any](ctx context.Context, s *Service, order []provider.Provider, fan
 			closeBegan() // the provider is starting now, so i+1's stagger timer can start
 			v, err := call(ctx, p)
 			note(ctx, p.Name(), start, err)
-			if !errors.Is(err, errSkip) && ctx.Err() == nil {
-				s.br.record(p.Name(), err != nil && !errors.Is(err, skin.ErrNotFound), time.Now())
+			if errors.Is(err, errSkip) || ctx.Err() != nil {
+				s.br.release(p.Name(), probe)
+			} else {
+				s.br.record(p.Name(), probe, err != nil && !errors.Is(err, skin.ErrNotFound), time.Now())
 			}
 			switch {
 			case errors.Is(err, errSkip):
