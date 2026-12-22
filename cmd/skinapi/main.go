@@ -37,8 +37,10 @@ func main() {
 	defer stopPrewarm()
 	svc.StartPrewarm(pctx, 15*time.Second)
 	// CacheMaxMB <= 0 disables the disk cache: diskcache.Open would treat it as unlimited.
-	if cfg.CacheDir != "" && cfg.CacheMaxMB > 0 {
-		if d, err := diskcache.Open(cfg.CacheDir, int64(cfg.CacheMaxMB)<<20); err != nil {
+	if cfg.CacheDir != "" {
+		if cfg.CacheMaxMB <= 0 {
+			slog.Warn("disk cache disabled: CACHE_MAX_MB must be > 0 when CACHE_DIR is set", "cacheMaxMB", cfg.CacheMaxMB)
+		} else if d, err := diskcache.Open(cfg.CacheDir, int64(cfg.CacheMaxMB)<<20); err != nil {
 			slog.Warn("disk cache disabled", "dir", cfg.CacheDir, "err", err)
 		} else {
 			svc.SetDisk(d)
