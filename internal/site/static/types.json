@@ -190,34 +190,6 @@
         "doc": "Override the detected arm model."
       },
       {
-        "name": "yaw",
-        "kind": "num",
-        "types": [
-          "3dpfp"
-        ],
-        "opts": null,
-        "min": -360,
-        "max": 360,
-        "step": 0,
-        "def": "",
-        "vals": "-360 to 360",
-        "doc": "Camera rotation around the figure."
-      },
-      {
-        "name": "pitch",
-        "kind": "num",
-        "types": [
-          "3dpfp"
-        ],
-        "opts": null,
-        "min": -90,
-        "max": 90,
-        "step": 0,
-        "def": "",
-        "vals": "-90 to 90",
-        "doc": "Camera tilt."
-      },
-      {
         "name": "layers",
         "kind": "layers",
         "types": [
@@ -230,6 +202,23 @@
         "def": "",
         "vals": "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants",
         "doc": "Set to 0 to hide that skin layer. cape=0 also hides the cape on iso 3D renders."
+      },
+      {
+        "name": "cape",
+        "kind": "sel",
+        "types": [
+          "3dpfp"
+        ],
+        "opts": [
+          "0",
+          "1"
+        ],
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "0, 1",
+        "doc": "Show (1) or hide (0) the player's cape."
       },
       {
         "name": "aa",
@@ -250,6 +239,34 @@
         "def": "",
         "vals": "off, 1 to 4",
         "doc": "Anti-aliasing level."
+      },
+      {
+        "name": "yaw",
+        "kind": "num",
+        "types": [
+          "3dpfp"
+        ],
+        "opts": null,
+        "min": -360,
+        "max": 360,
+        "step": 0,
+        "def": "",
+        "vals": "-360 to 360",
+        "doc": "Camera rotation around the figure (3dpfp only)."
+      },
+      {
+        "name": "pitch",
+        "kind": "num",
+        "types": [
+          "3dpfp"
+        ],
+        "opts": null,
+        "min": -90,
+        "max": 90,
+        "step": 0,
+        "def": "",
+        "vals": "-90 to 90",
+        "doc": "Camera tilt (3dpfp only)."
       }
     ]
   },
@@ -897,34 +914,6 @@
         "doc": "Override the detected arm model."
       },
       {
-        "name": "yaw",
-        "kind": "num",
-        "types": [
-          "isobody"
-        ],
-        "opts": null,
-        "min": -360,
-        "max": 360,
-        "step": 0,
-        "def": "",
-        "vals": "-360 to 360",
-        "doc": "Camera rotation around the figure."
-      },
-      {
-        "name": "pitch",
-        "kind": "num",
-        "types": [
-          "isobody"
-        ],
-        "opts": null,
-        "min": -90,
-        "max": 90,
-        "step": 0,
-        "def": "",
-        "vals": "-90 to 90",
-        "doc": "Camera tilt."
-      },
-      {
         "name": "layers",
         "kind": "layers",
         "types": [
@@ -937,6 +926,23 @@
         "def": "",
         "vals": "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants",
         "doc": "Set to 0 to hide that skin layer. cape=0 also hides the cape on iso 3D renders."
+      },
+      {
+        "name": "cape",
+        "kind": "sel",
+        "types": [
+          "isobody"
+        ],
+        "opts": [
+          "0",
+          "1"
+        ],
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "0, 1",
+        "doc": "Show (1) or hide (0) the player's cape."
       },
       {
         "name": "aa",
@@ -1040,34 +1046,6 @@
         "doc": "Override the detected arm model."
       },
       {
-        "name": "yaw",
-        "kind": "num",
-        "types": [
-          "isobust"
-        ],
-        "opts": null,
-        "min": -360,
-        "max": 360,
-        "step": 0,
-        "def": "",
-        "vals": "-360 to 360",
-        "doc": "Camera rotation around the figure."
-      },
-      {
-        "name": "pitch",
-        "kind": "num",
-        "types": [
-          "isobust"
-        ],
-        "opts": null,
-        "min": -90,
-        "max": 90,
-        "step": 0,
-        "def": "",
-        "vals": "-90 to 90",
-        "doc": "Camera tilt."
-      },
-      {
         "name": "layers",
         "kind": "layers",
         "types": [
@@ -1080,6 +1058,23 @@
         "def": "",
         "vals": "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants",
         "doc": "Set to 0 to hide that skin layer. cape=0 also hides the cape on iso 3D renders."
+      },
+      {
+        "name": "cape",
+        "kind": "sel",
+        "types": [
+          "isobust"
+        ],
+        "opts": [
+          "0",
+          "1"
+        ],
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "0, 1",
+        "doc": "Show (1) or hide (0) the player's cape."
       },
       {
         "name": "aa",
@@ -1183,34 +1178,6 @@
         "doc": "Override the detected arm model."
       },
       {
-        "name": "yaw",
-        "kind": "num",
-        "types": [
-          "isohead"
-        ],
-        "opts": null,
-        "min": -360,
-        "max": 360,
-        "step": 0,
-        "def": "",
-        "vals": "-360 to 360",
-        "doc": "Camera rotation around the figure."
-      },
-      {
-        "name": "pitch",
-        "kind": "num",
-        "types": [
-          "isohead"
-        ],
-        "opts": null,
-        "min": -90,
-        "max": 90,
-        "step": 0,
-        "def": "",
-        "vals": "-90 to 90",
-        "doc": "Camera tilt."
-      },
-      {
         "name": "layers",
         "kind": "layers",
         "types": [
@@ -1223,6 +1190,23 @@
         "def": "",
         "vals": "hat, jacket, sleeves, pants, lsleeve, rsleeve, lpants, rpants",
         "doc": "Set to 0 to hide that skin layer. cape=0 also hides the cape on iso 3D renders."
+      },
+      {
+        "name": "cape",
+        "kind": "sel",
+        "types": [
+          "isohead"
+        ],
+        "opts": [
+          "0",
+          "1"
+        ],
+        "min": 0,
+        "max": 0,
+        "step": 0,
+        "def": "",
+        "vals": "0, 1",
+        "doc": "Show (1) or hide (0) the player's cape."
       },
       {
         "name": "aa",
