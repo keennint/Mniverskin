@@ -148,7 +148,7 @@ func lookupSlots(n int) chan struct{} {
 	return make(chan struct{}, n)
 }
 
-// SetLookupLimits overrides the flood-protection knobs (tests; production reads env in New).
+// SetLookupLimits overrides the flood-protection knobs (api.New applies the configured values; tests override).
 func (s *Service) SetLookupLimits(budgetPerMinute, maxConcurrent int) {
 	s.budget = ratelimit.New(budgetPerMinute)
 	s.slots = lookupSlots(maxConcurrent)
@@ -219,7 +219,7 @@ func (s *Service) SetDisk(d *diskcache.Store) { s.disk = d }
 // (0 asks all at once). A provider that answers "not found" starts the next at once.
 func (s *Service) SetStagger(d time.Duration) { s.stagger = d }
 
-// SetMissTTL sets how long a lookup that no provider knew is remembered (default 2 minutes).
+// SetMissTTL sets how long a lookup that no provider knew is remembered (default 5 minutes).
 func (s *Service) SetMissTTL(d time.Duration) {
 	if d > 0 {
 		s.missTTL = d

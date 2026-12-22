@@ -72,9 +72,9 @@ Responses carry `Cache-Control` and `ETag` (304 on match). Limits: 120 requests/
 | `PROVIDERS` (default order) | `mojang,elyby,skmedix,tlauncher,drasl,blessingskin,littleskin` |
 | `RATE_LIMIT_PER_MINUTE` (0 = off) | `120` |
 | `GLOBAL_RATE_LIMIT_PER_MINUTE` (requests/min for the whole deployment, 0 = off; cheap 429s that absorb floods before any render or lookup work) | `24000` |
-| `LOOKUP_BUDGET_PER_MINUTE` (uncached provider lookups/min, 0 = off; caps how many brand-new names hit upstream sources — known players keep rendering from cache; sized to stay under the sources' own rate limits) | `450` |
+| `LOOKUP_BUDGET_PER_MINUTE` (uncached provider lookups/min, 0 = off; caps how many brand-new names hit upstream sources — known players keep rendering from cache; sized to cap how many brand-new names hit upstream sources — known players keep rendering from cache; each lookup may ask several providers, so a flood of unknown names multiplies this several-fold upstream) | `450` |
 | `LOOKUP_MAX_CONCURRENT` (parallel provider lookups, 0 = off) | `64` |
-| `BREAKER_FAILURES` (consecutive provider failures that open the circuit) | `10000` |
+| `BREAKER_FAILURES` (consecutive provider failures that open the circuit, min 1) | `10000` |
 | `BREAKER_COOLDOWN_SECONDS` (how long an opened circuit waits before its probe) | `30` |
 | `RENDER_MAX_CONCURRENCY` | CPU count |
 | `RENDER_MAX_QUEUE` | 16 x concurrency |

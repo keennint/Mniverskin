@@ -68,6 +68,9 @@ func TestLookupConcurrencyShedsOverflow(t *testing.T) {
 
 // Production defaults come from config: sized for a busy deployment.
 func TestFloodDefaults(t *testing.T) {
+	for _, k := range []string{"GLOBAL_RATE_LIMIT_PER_MINUTE", "LOOKUP_BUDGET_PER_MINUTE", "LOOKUP_MAX_CONCURRENT", "MISS_TTL_SECONDS"} {
+		t.Setenv(k, "") // empty is unparsable → envInt falls back to the default
+	}
 	c := config.Load()
 	if c.GlobalRateLimitPerMinute != 24000 || c.LookupBudgetPerMinute != 450 || c.LookupMaxConcurrent != 64 {
 		t.Fatalf("flood defaults: %+v", c)

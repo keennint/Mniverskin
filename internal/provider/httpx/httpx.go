@@ -76,7 +76,8 @@ type Client struct {
 }
 
 var (
-	breakerFailLimit   = config.EnvInt("BREAKER_FAILURES", 10000)
+	// max(1, …): 0 would open the breaker on the first failure.
+	breakerFailLimit   = max(1, config.EnvInt("BREAKER_FAILURES", 10000))
 	breakerCooldownDur = time.Duration(config.EnvInt("BREAKER_COOLDOWN_SECONDS", 30)) * time.Second
 )
 

@@ -20,7 +20,7 @@ type Config struct {
 	CacheDir           string // persistent cache directory; empty disables the disk cache
 	CacheMaxMB         int
 	ProviderStaggerMS  int // head start a provider gets before the next is asked too
-	MissTTLSeconds     int // how long an unknown player is remembered (MISS_TTL_SECONDS, default 120)
+	MissTTLSeconds     int // how long an unknown player is remembered (MISS_TTL_SECONDS, default 300)
 	LogJSON            bool
 	DisableSite        bool   // DISABLE_SITE=true serves only the API: no docs page, no /trace or /timings
 	MetricsToken       string // METRICS_TOKEN: upstream error details on /providers and /trace are visible only with this token

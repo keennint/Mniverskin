@@ -15,7 +15,8 @@ import (
 // of legit traffic (hundreds of lookups) never open the breaker — only a prolonged hard
 // outage should.
 var (
-	breakerFailures = config.EnvInt("BREAKER_FAILURES", 10000)
+	// max(1, …): 0 would open the breaker on the first failure.
+	breakerFailures = max(1, config.EnvInt("BREAKER_FAILURES", 10000))
 	breakerCooldown = time.Duration(config.EnvInt("BREAKER_COOLDOWN_SECONDS", 30)) * time.Second
 )
 
