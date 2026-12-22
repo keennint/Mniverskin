@@ -4,7 +4,7 @@ package raw
 import (
 	"mime"
 	"net/http"
-	"strings"
+	"unicode"
 
 	"skinapi/internal/skin"
 	"skinapi/internal/skintype"
@@ -49,7 +49,7 @@ func (p page) Metadata() skintype.RendererMeta {
 	}
 	return skintype.RendererMeta{
 		Name:        p.name,
-		Label:       strings.ToUpper(p.name[:1]) + p.name[1:],
+		Label:       string(unicode.ToTitle(rune(p.name[0]))) + p.name[1:],
 		DefaultSize: 64,
 		Desc:        desc,
 		Params:      commonParams,

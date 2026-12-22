@@ -254,6 +254,8 @@
         if (Array.isArray(data) && data.length > 0) {
           TYPES = data;
           deriveConstants();
+        } else if (Array.isArray(data)) {
+          console.warn("[skinapi] /types.json returned empty array, using fallback");
         }
       }
     } catch (err) {
