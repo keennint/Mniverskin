@@ -16,6 +16,10 @@ import (
 	"time"
 )
 
+// maxEntryBytes bounds a single disk cache entry read to prevent unbounded memory use.
+// 5 MiB covers the 4 MiB max texture + metadata overhead.
+const maxEntryBytes = 5 * 1024 * 1024
+
 type Store struct {
 	dir      string
 	maxBytes int64
@@ -58,7 +62,8 @@ func (s *Store) Get(key string) (data []byte, stored time.Time, ok bool) {
 	if err != nil {
 		return nil, time.Time{}, false
 	}
-	data, err = io.ReadAll(f)
+	// Limit read to prevent unbounded memory allocation on corrupted/oversized files.
+	data, err = io.ReadAll(io.LimitReader(f, maxEntryBytes))
 	if err != nil {
 		return nil, time.Time{}, false
 	}

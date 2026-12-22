@@ -11,10 +11,12 @@ import (
 	"skinapi/internal/skin"
 )
 
-// Get must retry ONLY >=500 (plus transport errors): 429, auth failures and 3xx answer
-// at once. Do records the breaker per mapped class without retrying. Attempts and the
-// breaker's fails counter are asserted so a refactor cannot silently change how often
-// an upstream is asked or what counts as an outage (not-found must not trip the circuit).
+// Get retries on 429 (rate limit) and >=500 (server errors). Transport errors also retry.
+// 429 respects Retry-After header. Auth failures, 3xx, and 4xx (except 429) answer at once.
+// Breaker records outcome of the final attempt: success if any retry succeeds, failure if
+// all retries fail. Attempts and the breaker's fails counter are asserted so a refactor
+// cannot silently change how often an upstream is asked or what counts as an outage
+// (not-found must not trip the circuit).
 func TestGetAttemptsPerStatus(t *testing.T) {
 	cases := []struct {
 		code    int
@@ -27,7 +29,7 @@ func TestGetAttemptsPerStatus(t *testing.T) {
 		{400, skin.ErrNotFound, 1},
 		{401, skin.ErrUnavailable, 1},
 		{404, skin.ErrNotFound, 1},
-		{429, skin.ErrUnavailable, 1},
+		{429, skin.ErrUnavailable, 2}, // retries once
 		{500, skin.ErrUnavailable, 2},
 		{503, skin.ErrUnavailable, 2},
 	}

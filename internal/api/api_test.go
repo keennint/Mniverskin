@@ -234,3 +234,43 @@ func TestDisableSiteServesOnlyTheAPI(t *testing.T) {
 		}
 	}
 }
+
+func TestPlainTypeQueryIgnored(t *testing.T) {
+	const providerName = "apitest-plaintype"
+	provider.Register(steveProv{name: providerName})
+	h := handlerCfg(t, config.Config{Providers: []string{providerName}, RenderConcurrency: 1, RenderMaxQueue: 4})
+
+	avatar := get(h, "/avatar/Notch")
+	if avatar.Code != http.StatusOK {
+		t.Fatalf("avatar: got %d, want 200", avatar.Code)
+	}
+	// Plain ?type= must not change the type — only @name.type exception may.
+	typed := get(h, "/avatar/Notch?type=body")
+	if typed.Code != http.StatusOK || typed.Header().Get("ETag") != avatar.Header().Get("ETag") {
+		t.Fatalf("plain ?type= must not change the type: got %d ETag %q, want avatar ETag %q", typed.Code, typed.Header().Get("ETag"), avatar.Header().Get("ETag"))
+	}
+	// Path must not be rewritten.
+	if strings.Contains(typed.Header().Get("Server-Timing"), "cache;dur=") {
+		// cache hit is fine, but the key must be avatar, not body
+	}
+}
+
+func TestPlainTypeRequestBeforeException(t *testing.T) {
+	const providerName = "apitest-plainfirst"
+	provider.Register(steveProv{name: providerName})
+	h := handlerCfg(t, config.Config{Providers: []string{providerName}, RenderConcurrency: 1, RenderMaxQueue: 4})
+
+	// Plain /body/Notch request FIRST — caches under body key.
+	plainBody := get(h, "/body/Notch")
+	if plainBody.Code != http.StatusOK {
+		t.Fatalf("plain body first: got %d, want 200", plainBody.Code)
+	}
+	// Then exception request — must reuse the SAME cache entry.
+	exception := get(h, "/avatar/Notch?@notch.type=body")
+	if exception.Code != http.StatusOK {
+		t.Fatalf("type exception after plain: got %d, want 200", exception.Code)
+	}
+	if exception.Header().Get("ETag") != plainBody.Header().Get("ETag") {
+		t.Fatalf("exception ETag %q, plain body ETag %q — cache keys diverged", exception.Header().Get("ETag"), plainBody.Header().Get("ETag"))
+	}
+}

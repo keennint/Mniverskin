@@ -234,7 +234,8 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request, t any, player, si
 		http.Error(w, "Invalid username.", http.StatusBadRequest)
 		return
 	}
-	s.applyPlayerParams(r, player)
+	// applyPlayerParams already called in dispatch before cache key is built.
+	// If a new handler bypasses dispatch, params will not be rewritten — call applyPlayerParams here.
 	priority := r.URL.Query().Get("priority")
 	if _, ok := s.svc.Order(priority); !ok {
 		http.Error(w, priorityHelp, http.StatusBadRequest)
@@ -356,7 +357,7 @@ func (s *Server) serveImage(w http.ResponseWriter, r *http.Request, rd skintype.
 	queued := time.Since(queueStart) - drawn
 	switch {
 	case errors.Is(err, errBusy):
-		w.Header().Set("Retry-After", "1")
+		w.Header().Set("Retry-After", strconv.Itoa(s.cfg.RenderRetryAfterSeconds))
 		http.Error(w, "The server is busy rendering. Try again shortly.", http.StatusServiceUnavailable)
 		return
 	case err != nil:
@@ -401,7 +402,7 @@ func timing(m map[string]time.Duration) string {
 // so a refreshed skin replaces its renders at once instead of when their own TTL ends.
 func (s *Server) renderCurrent(img rendered, player, priority string) bool {
 	cur, ok := s.svc.Peek(player, priority)
-	if !ok || img.src == nil || cur == img.src {
+	if !ok || img.src == nil {
 		return true
 	}
 	return bytes.Equal(cur.PNG, img.src.PNG)
@@ -554,7 +555,7 @@ func applyBraceBlocks(q url.Values, player string) bool {
 				}
 				for _, pair := range strings.Split(m[2], ",") {
 					name, val, ok := strings.Cut(pair, "=")
-					if ok && name != "" {
+					if ok && name != "" && val != "" {
 						q[name] = []string{val}
 					}
 				}

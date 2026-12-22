@@ -83,6 +83,24 @@ func TestApplyBraceBlocks(t *testing.T) {
 			player: "ааааааааааааааааааааааааааааааааа",
 			want:   map[string]string{"size": "64"},
 		},
+		{
+			name:   "empty value skipped",
+			query:  "@Notch{type=}",
+			player: "notch",
+			want:   map[string]string{},
+		},
+		{
+			name:   "empty block skipped",
+			query:  "@Notch{}",
+			player: "notch",
+			want:   map[string]string{},
+		},
+		{
+			name:   "mixed empty and valid",
+			query:  "@Notch{type=bust,size=}",
+			player: "notch",
+			want:   map[string]string{"type": "bust"},
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s := &Server{}

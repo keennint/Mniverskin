@@ -8,20 +8,28 @@ import (
 )
 
 // StartPrewarm refreshes popular lookups shortly before they expire, so the next request
-// after expiry is still a cache hit. It stops when ctx ends.
-func (s *Service) StartPrewarm(ctx context.Context, every time.Duration) {
+// after expiry is still a cache hit. Returns a stop function that must be called on shutdown
+// to avoid a goroutine leak. The context is also respected.
+func (s *Service) StartPrewarm(ctx context.Context, every time.Duration) func() {
+	stopCtx, cancel := context.WithCancel(ctx)
+	done := make(chan struct{})
 	go func() {
+		defer close(done)
 		t := time.NewTicker(every)
 		defer t.Stop()
 		for {
 			select {
 			case <-t.C:
 				s.prewarm(time.Now())
-			case <-ctx.Done():
+			case <-stopCtx.Done():
 				return
 			}
 		}
 	}()
+	return func() {
+		cancel()
+		<-done
+	}
 }
 
 func (s *Service) prewarm(now time.Time) {
