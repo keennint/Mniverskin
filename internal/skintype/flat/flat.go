@@ -42,9 +42,17 @@ type avatar struct{}
 
 func (avatar) Name() string     { return "avatar" }
 func (avatar) DefaultSize() int { return 64 }
-func (avatar) Prepare(skintype.Params) (skintype.RenderFunc, error) {
+func (avatar) Prepare(p skintype.Params) (skintype.RenderFunc, error) {
+	back, mirror, err := p.ViewMirror()
+	if err != nil {
+		return nil, err
+	}
 	return func(s *skin.Skin, _ bool, size int) *image.NRGBA {
-		return imgutil.Nearest(part(s, 8, 8, 8, 8, hatX(s, 40), 8), size, size)
+		img := imgutil.Nearest(part(s, 8, 8, 8, 8, hatX(s, 40), 8), size, size)
+		if back || mirror {
+			img = imgutil.FlipH(img)
+		}
+		return img
 	}, nil
 }
 

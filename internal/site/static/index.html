@@ -94,10 +94,10 @@
 
         <section id="d-exceptions">
           <h2>Per-player exceptions</h2>
-          <p>Give some players different settings than everyone else, in the URL itself. Write <code>@name.param=value</code> after the <code>?</code>. For the player called <code>name</code> (any case) it replaces the plain <code>param</code>; for every other player it is ignored, so one URL template serves everyone:</p>
-          <pre class="code" data-copy><code><span data-base></span>/bust/{player}?scale=1&amp;@Notch.scale=2&amp;@jeb_.priority=32</code></pre>
-          <p>It works with any parameter, including <code>priority</code>, and on images, the 3D viewer, capes and <code>/trace</code>. It must come after the <code>?</code>: an <code>@</code> in the path is part of the name and gives "Invalid username". To give one player a different image type, use <code>@name.type</code>: <code>/bust/{player}?@Notch.type=body</code> returns a full body for Notch and a bust for everyone else. Try it in the playground with <b>Exception for player</b>.</p>
-          <p>Shorthand: <code>@Notch{type=bust,view=front,size=120}</code> packs several parameters for one player, comma-separated inside braces. Blocks concatenate — <code>?@Notch{type=bust}@jeb_{type=drops,size=82}</code> gives Notch a bust and jeb_ a drops render at size 82, everyone else the plain request. Both forms can be mixed.</p>
+          <p>Give some players different settings than everyone else, in the URL itself. Write <code>@name{param=value,...}</code> after the <code>?</code>. For the player called <code>name</code> (any case) it applies those params; for every other player it is ignored, so one URL template serves everyone:</p>
+          <pre class="code" data-copy><code><span data-base></span>/bust/{player}?scale=1&amp;@Notch{type=bust,view=front,size=120}&amp;@jeb_{type=drops,size=82}</code></pre>
+          <p>It works with any parameter, including <code>priority</code>, and on images, the 3D viewer, capes and <code>/trace</code>. It must come after the <code>?</code>: an <code>@</code> in the path is part of the name and gives "Invalid username". To give one player a different image type, use <code>@name.type</code> inside a block: <code>/bust/{player}?@Notch{type=body}</code> returns a full body for Notch and a bust for everyone else. Try it in the playground with <b>Exceptions</b>.</p>
+          <p>Blocks concatenate — <code>?@Notch{type=bust}@jeb_{type=drops,size=82}</code> gives Notch a bust and jeb_ a 2D-only render at size 82, everyone else the plain request.</p>
         </section>
 
         <section id="d-examples">
@@ -256,8 +256,8 @@
         </div>
         <div class="field">
           <label for="f-exceptions">Exceptions (one per line)</label>
-          <textarea id="f-exceptions" name="exceptions" rows="3" spellcheck="false" placeholder="@Notch.scale=2&#10;@jeb_.priority=32&#10;@Player.type=body"></textarea>
-          <small>Write one exception per line as <code>@name.param=value</code>. For the player <code>name</code> (any case) it replaces that param; for everyone else it's ignored. Use <code>@name.type=body</code> to swap the image type for that player.</small>
+          <textarea id="f-exceptions" name="exceptions" rows="3" spellcheck="false" placeholder="@Notch{type=bust,view=front,size=120}&#10;@jeb_{type=drops,size=82}"></textarea>
+          <small>Write one exception per line as <code>@name{param=value,...}</code>. For the player <code>name</code> (any case) it applies those params; for everyone else it's ignored. Multiple params are comma-separated. Blocks concatenate: <code>@Notch{type=bust}@jeb_{type=drops}</code>.</small>
         </div>
         <label class="check"><input type="checkbox" name="default404"> Return 404 for unknown players</label>
         <button type="button" class="btn ghost" id="reset">Reset</button>

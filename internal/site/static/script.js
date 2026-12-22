@@ -28,11 +28,11 @@
     { id: "isobust", name: "Isometric bust", size: 256, desc: "Bust in isometric projection." },
     { id: "isobody", name: "Isometric body", size: 256, desc: "Body in isometric projection." },
     { id: "mini", name: "Mini", size: 128, desc: "Chibi figure with toggleable layers." },
-    { id: "drops", name: "Drops", size: 128, desc: "Figure with a drop shadow." },
+    { id: "drops", name: "2D only", size: 128, desc: "Figure with a drop shadow (flat 2D render)." },
   ];
   const IMG = TYPES.map(t => t.id);
   const ISO = ["3dpfp", "isohead", "isobust", "isobody"];
-  const BODYLIKE = ["bust", "body", "pfp", "mini", "drops"];
+  const BODYLIKE = ["bust", "body", "pfp", "mini", "drops", "avatar"];
   const AAABLE = [...ISO, "mini", "drops"];
   const LAYERED = [...AAABLE, "bust", "body", "pfp"];
   const LAYERS = ["hat", "jacket", "sleeves", "pants", "lsleeve", "rsleeve", "lpants", "rpants"];
@@ -46,15 +46,15 @@
     { name: "x", kind: "num", min: -2048, max: 2048, types: IMG, vals: "-2048 to 2048", doc: "Move the figure horizontally, in pixels." },
     { name: "y", kind: "num", min: -2048, max: 2048, types: IMG, vals: "-2048 to 2048", doc: "Move the figure vertically, in pixels." },
     { name: "model", kind: "sel", opts: ["slim", "classic"], types: IMG, vals: "slim, classic", doc: "Override the detected arm model." },
-    { name: "view", kind: "sel", opts: ["front", "back"], types: BODYLIKE, vals: "front, back", doc: "Which side to show." },
-    { name: "mirror", kind: "sel", opts: ["left", "right"], types: BODYLIKE, vals: "left, right", doc: "Mirror the figure." },
+    { name: "view", kind: "sel", opts: ["front", "back"], types: [...BODYLIKE, "avatar"], vals: "front, back", doc: "Which side to show (avatar mirrors horizontally for back view)." },
+    { name: "mirror", kind: "sel", opts: ["left", "right"], types: [...BODYLIKE, "avatar"], vals: "left, right", doc: "Mirror the figure (avatar mirrors horizontally)." },
     { name: "yaw", kind: "num", min: -360, max: 360, types: ISO, vals: "-360 to 360", doc: "Camera rotation around the figure." },
     { name: "pitch", kind: "num", min: -90, max: 90, types: ISO, vals: "-90 to 90", doc: "Camera tilt." },
     { name: "layers", kind: "layers", types: LAYERED, vals: LAYERS.join(", "), doc: "Set to 0 to hide that skin layer. cape=0 also hides the cape on iso 3D renders (3dpfp, isobust, isobody)." },
     { name: "outline", kind: "sel", opts: ["on", "off"], def: "on", types: ["drops"], vals: "on, off", doc: "Darkened outline around the head, arms and legs." },
     { name: "aa", kind: "sel", opts: ["off", "1", "2", "3", "4"], types: AAABLE, vals: "off, 1 to 4", doc: "Anti-aliasing level (flat styles validate it, but it has no visual effect there)." },
     { name: "priority", kind: "global", types: ["all"], vals: "digits, e.g. 213", doc: "Source order: 1 Mojang, 2 Ely.by, 3 TLauncher, 4 SKMedix, 5 Drasl, 6 Blessing Skin, 7 LittleSkin, 8 and 9 extra Blessing Skin servers when configured. Unlisted sources follow as fallbacks." },
-    { name: "@name.param", kind: "global", types: ["all"], vals: "e.g. @Notch.scale=2", doc: "Per-player exception inside the URL. For the player called name (any case) it replaces the plain param; for everyone else it is ignored. One URL template can then serve all players: /bust/{player}?scale=1&@Notch.scale=2&@jeb_.priority=32. The special exception @name.type=body also swaps the image type for that player. Brace shorthand: @Notch{type=bust,view=front,size=120} packs several params for one player (comma-separated; blocks concatenate: @Notch{type=bust}@jeb_{type=drops})." },
+    { name: "@name{...}", kind: "global", types: ["all"], vals: "e.g. @Notch{type=bust,view=front,size=120}", doc: "Per-player exception block inside the URL. For the player called name (any case) it applies the comma-separated params; for everyone else it is ignored. One URL template can then serve all players: /bust/{player}?scale=1&@Notch{type=bust,view=front,size=120}&@jeb_{type=drops,size=82}. Blocks concatenate — multiple @Name{...} blocks can be chained." },
     { name: "default", kind: "global", types: ["all"], vals: "404", doc: "Return 404 for unknown players instead of the Steve skin." },
   ];
   const V3D = [
@@ -121,7 +121,8 @@
     // Brace-block exceptions (@Name{k=v}) are bare query keys with an empty value.
     for (const [k, v] of Object.entries(query)) if (v != null && (v !== "" || k.includes("{"))) u.set(k, v);
     const s = u.toString();
-    return `${base}/${type}/${encodeURIComponent(user)}${s ? "?" + s.replace(/%40/g, "@") : ""}`;
+    // Decode @ and braces for display (URLSearchParams encodes them as %40, %7B, %7D)
+    return `${base}/${type}/${encodeURIComponent(user)}${s ? "?" + s.replace(/%40/g, "@").replace(/%7B/g, "{").replace(/%7D/g, "}") : ""}`;
   }
 
   /* ---------- tabs ---------- */
@@ -474,15 +475,12 @@
     }
     if (state.priority) q.priority = state.priority;
     if (state.default404) q.default = "404";
-    // Per-player exceptions from textarea: one @name.param=value or @Name{...} block line each
+    // Per-player exceptions from textarea: one @Name{...} block line each
     if (state.exceptions) {
       for (const line of state.exceptions.split("\n")) {
         const trimmed = line.trim();
         if (!trimmed) continue;
-        const m = trimmed.match(/^@([^.]+)\.(.+)=(.+)$/);
-        if (m && NAME_RE.test(m[1])) {
-          q["@" + m[1] + "." + m[2]] = m[3];
-        } else if (braceBlocks(trimmed)) {
+        if (braceBlocks(trimmed)) {
           q[trimmed] = "";
         }
       }
@@ -632,12 +630,10 @@
     }
     state.priority = (sp.get("priority") || "").replace(/[^1-9]/g, "").slice(0, 9);
     state.default404 = sp.get("default") === "404";
-    // Parse exceptions from @name.param=value and @Name{...} blocks in hash
+    // Parse exceptions from @Name{...} blocks in hash
     const exLines = [];
     for (const [k, v] of sp) {
-      const m = k.match(/^@([^.]+)\.(.+)$/);
-      if (m && NAME_RE.test(m[1])) { exLines.push(`@${m[1]}.${m[2]}=${v}`); }
-      else if (braceBlocks(k)) { exLines.push(k); }
+      if (braceBlocks(k)) { exLines.push(k); }
     }
     state.exceptions = exLines.join("\n");
     return true;
