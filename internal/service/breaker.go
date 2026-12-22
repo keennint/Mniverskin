@@ -13,8 +13,9 @@ import (
 // as "unavailable", exactly as if the provider had failed, so nothing is cached as a miss.
 // Admin-tunable (BREAKER_FAILURES / BREAKER_COOLDOWN_SECONDS): defaults are high so bursts
 // of legit traffic (hundreds of lookups) never open the breaker — only a prolonged hard
-// outage should. For a 1200-player bot: lookup budget 450/min, so even 300 failures = 40 min
-// before circuit opens; stagger+adaptive handles per-request failover, breaker caps herd effect.
+// outage should. For a 1200-player bot: lookup budget 450/min = 7.5/sec, so 300 failures
+// = 40 sec before circuit opens; stagger+adaptive handles per-request failover, breaker caps
+// herd effect.
 var (
 	// max(1, …): 0 would open the breaker on the first failure. Minimum practical value ~300.
 	breakerFailures = max(1, config.EnvInt("BREAKER_FAILURES", 300))
